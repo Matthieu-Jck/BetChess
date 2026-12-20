@@ -40,7 +40,7 @@ const dictionaries = {
     "idle.find": "Find an opponent",
     "idle.share": "Invite a friend",
     "idle.copied": "Link copied",
-    "idle.alone": "Nobody else is online yet. Invite a friend to play.",
+    "idle.alone": "Nobody else is online yet. Play the bot or invite a friend.",
     "idle.copyPrompt": "Copy this link:",
     "status.opponentBetting": "Placing a bet…",
     "status.opponentAway": "Disconnected · {seconds}s to return",
@@ -173,7 +173,8 @@ const dictionaries = {
     "players.quickHint": "You'll be paired with the next player who is looking for a game.",
     "players.quickWaiting": "Looking for an opponent…",
     "players.quickCancel": "Cancel",
-    "players.lookingForGame": "Looking for a game"
+    "players.lookingForGame": "Looking for a game",
+    "idle.bot": "Play the bot"
   },
   fr: {
     "page.support.title": "Support BetChess",
@@ -202,7 +203,7 @@ const dictionaries = {
     "idle.find": "Trouver un adversaire",
     "idle.share": "Inviter un ami",
     "idle.copied": "Lien copié",
-    "idle.alone": "Personne d'autre n'est en ligne. Invitez un ami à jouer.",
+    "idle.alone": "Personne d'autre n'est en ligne. Jouez contre le bot ou invitez un ami.",
     "idle.copyPrompt": "Copiez ce lien :",
     "status.opponentBetting": "Place son pari…",
     "status.opponentAway": "Déconnecté · {seconds} s pour revenir",
@@ -334,7 +335,8 @@ const dictionaries = {
     "players.quickHint": "Vous serez associé au prochain joueur qui cherche une partie.",
     "players.quickWaiting": "Recherche d'un adversaire…",
     "players.quickCancel": "Annuler",
-    "players.lookingForGame": "Cherche une partie"
+    "players.lookingForGame": "Cherche une partie",
+    "idle.bot": "Jouer contre le bot"
   },
   de: {
     "page.support.title": "BetChess Support",
@@ -363,7 +365,7 @@ const dictionaries = {
     "idle.find": "Gegner finden",
     "idle.share": "Freund einladen",
     "idle.copied": "Link kopiert",
-    "idle.alone": "Noch niemand sonst online. Lade einen Freund ein.",
+    "idle.alone": "Noch niemand sonst online. Spiel gegen den Bot oder lade einen Freund ein.",
     "idle.copyPrompt": "Kopiere diesen Link:",
     "status.opponentBetting": "Tippt gerade…",
     "status.opponentAway": "Getrennt · {seconds} s zum Zurückkehren",
@@ -495,7 +497,8 @@ const dictionaries = {
     "players.quickHint": "Du spielst gegen den nächsten Spieler, der eine Partie sucht.",
     "players.quickWaiting": "Suche einen Gegner…",
     "players.quickCancel": "Abbrechen",
-    "players.lookingForGame": "Sucht eine Partie"
+    "players.lookingForGame": "Sucht eine Partie",
+    "idle.bot": "Gegen den Bot spielen"
   },
   es: {
     "page.support.title": "Soporte de BetChess",
@@ -524,7 +527,7 @@ const dictionaries = {
     "idle.find": "Buscar rival",
     "idle.share": "Invitar a un amigo",
     "idle.copied": "Enlace copiado",
-    "idle.alone": "No hay nadie más conectado. Invita a un amigo a jugar.",
+    "idle.alone": "No hay nadie más conectado. Juega contra el bot o invita a un amigo.",
     "idle.copyPrompt": "Copia este enlace:",
     "status.opponentBetting": "Haciendo su apuesta…",
     "status.opponentAway": "Desconectado · {seconds} s para volver",
@@ -656,7 +659,8 @@ const dictionaries = {
     "players.quickHint": "Te emparejaremos con el siguiente jugador que busque partida.",
     "players.quickWaiting": "Buscando rival…",
     "players.quickCancel": "Cancelar",
-    "players.lookingForGame": "Busca partida"
+    "players.lookingForGame": "Busca partida",
+    "idle.bot": "Jugar contra el bot"
   },
   it: {
     "page.support.title": "Supporto BetChess",
@@ -685,7 +689,7 @@ const dictionaries = {
     "idle.find": "Trova un avversario",
     "idle.share": "Invita un amico",
     "idle.copied": "Link copiato",
-    "idle.alone": "Nessun altro è online. Invita un amico a giocare.",
+    "idle.alone": "Nessun altro è online. Gioca contro il bot o invita un amico.",
     "idle.copyPrompt": "Copia questo link:",
     "status.opponentBetting": "Sta scommettendo…",
     "status.opponentAway": "Disconnesso · {seconds} s per tornare",
@@ -817,7 +821,8 @@ const dictionaries = {
     "players.quickHint": "Verrai abbinato al prossimo giocatore che cerca una partita.",
     "players.quickWaiting": "Cerco un avversario…",
     "players.quickCancel": "Annulla",
-    "players.lookingForGame": "Cerca una partita"
+    "players.lookingForGame": "Cerca una partita",
+    "idle.bot": "Gioca contro il bot"
   },
   zh: {
     "page.support.title": "BetChess 支持",
@@ -846,7 +851,7 @@ const dictionaries = {
     "idle.find": "寻找对手",
     "idle.share": "邀请好友",
     "idle.copied": "链接已复制",
-    "idle.alone": "目前没有其他玩家在线。邀请好友一起玩吧。",
+    "idle.alone": "目前没有其他玩家在线。与机器人对战，或邀请好友一起玩。",
     "idle.copyPrompt": "复制此链接：",
     "status.opponentBetting": "正在预测…",
     "status.opponentAway": "已断开 · {seconds} 秒内可返回",
@@ -978,7 +983,8 @@ const dictionaries = {
     "players.quickHint": "系统会把你和下一位寻找对局的玩家配对。",
     "players.quickWaiting": "正在寻找对手…",
     "players.quickCancel": "取消",
-    "players.lookingForGame": "正在找对局"
+    "players.lookingForGame": "正在找对局",
+    "idle.bot": "与机器人对战"
   },
   ja: {
     "page.support.title": "BetChess サポート",
@@ -1007,7 +1013,7 @@ const dictionaries = {
     "idle.find": "対戦相手を探す",
     "idle.share": "友だちを招待",
     "idle.copied": "リンクをコピーしました",
-    "idle.alone": "ほかにオンラインのプレイヤーはいません。友だちを招待しましょう。",
+    "idle.alone": "ほかにオンラインのプレイヤーはいません。ボットと対戦するか、友だちを招待しましょう。",
     "idle.copyPrompt": "このリンクをコピー：",
     "status.opponentBetting": "予想中…",
     "status.opponentAway": "切断中 · あと{seconds}秒で復帰可能",
@@ -1139,7 +1145,8 @@ const dictionaries = {
     "players.quickHint": "対戦相手を探している次のプレイヤーとマッチします。",
     "players.quickWaiting": "対戦相手を探しています…",
     "players.quickCancel": "キャンセル",
-    "players.lookingForGame": "対戦相手を募集中"
+    "players.lookingForGame": "対戦相手を募集中",
+    "idle.bot": "ボットと対戦"
   }
 };
 

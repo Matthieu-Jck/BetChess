@@ -16,7 +16,8 @@ const render = () => {
   const alone = state.others === 0;
   document.getElementById("board-idle-alone").hidden = !alone;
   document.getElementById("board-idle-find").hidden = alone;
-  document.getElementById("board-idle-share").classList.toggle("board-idle__button--primary", alone);
+  document.getElementById("board-idle-bot").classList.toggle("board-idle__button--primary", alone);
+  document.getElementById("board-idle-find").classList.toggle("board-idle__button--primary", !alone);
 };
 
 const showLobby = (event) => {
@@ -60,7 +61,12 @@ const shareLink = async () => {
   }
 };
 
+const playBot = () => {
+  window.dispatchEvent(new CustomEvent("betchess:request", { detail: { event: "playBot" } }));
+};
+
 const initialize = () => {
+  document.getElementById("board-idle-bot")?.addEventListener("click", playBot);
   document.getElementById("board-idle-find")?.addEventListener("click", showLobby);
   document.getElementById("board-idle-share")?.addEventListener("click", shareLink);
   render();

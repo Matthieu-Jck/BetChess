@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { Server } from "socket.io";
 import { BetChessGame, RuleError } from "./betchessGame.js";
+import { playBotAction } from "./bot.js";
 
+export const BOT_NAME = "Chester Bot";
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{2,15}$/;
 const TOKEN_PATTERN = /^[A-Za-z0-9-]{16,100}$/;
 
@@ -13,6 +15,7 @@ const numberFromEnv = (name, fallback) => {
 const settings = {
   incrementMs: numberFromEnv("CLOCK_INCREMENT_SECONDS", 0) * 1000,
   initialMs: numberFromEnv("CLOCK_MINUTES", 20) * 60 * 1000,
+  botDelayMs: numberFromEnv("BOT_DELAY_MS", 900),
   reconnectGraceMs: numberFromEnv("RECONNECT_GRACE_SECONDS", 60) * 1000
 };
 
@@ -33,6 +36,7 @@ const socketOf = (username) => {
 };
 
 const notify = (username, event, payload) => socketOf(username)?.emit(event, payload);
+const isBot = (username) => username === BOT_NAME;
 
 const findEntry = (username, predicate) => {
   for (const entry of games.values()) {
@@ -70,10 +74,15 @@ const sendState = (entry) => {
 
   for (const color of ["w", "b"]) {
     const username = game.players[color];
-    const opponent = players.get(game.opponentOf(username));
+    if (isBot(username)) {
+      continue;
+    }
+
+    const opponentName = game.opponentOf(username);
+    const opponent = players.get(opponentName);
     notify(username, "gameState", {
       ...game.toState(color, now),
-      opponentConnected: Boolean(opponent?.connected),
+      opponentConnected: isBot(opponentName) || Boolean(opponent?.connected),
       opponentGraceMs: opponent && !opponent.connected && opponent.graceDeadline ? Math.max(0, opponent.graceDeadline - now) : null
     });
   }
@@ -101,6 +110,7 @@ const armFlagTimer = (entry) => {
 
 const removeGame = (entry) => {
   clearTimeout(entry.flagTimer);
+  clearTimeout(entry.botTimer);
   games.delete(entry.game.id);
 };
 
@@ -132,7 +142,36 @@ const afterGameChange = (entry) => {
   }
 
   sendState(entry);
+  scheduleBot(entry);
 };
+
+function scheduleBot(entry) {
+  clearTimeout(entry.botTimer);
+  entry.botTimer = null;
+
+  const { game } = entry;
+  const color = game.turn;
+  if (game.status !== "active" || !isBot(game.players[color])) {
+    return;
+  }
+
+  entry.botTimer = setTimeout(() => {
+    entry.botTimer = null;
+    if (!games.has(game.id) || game.status !== "active" || game.turn !== color) {
+      return;
+    }
+
+    try {
+      playBotAction(game, color);
+    } catch (error) {
+      log(`bot failed in game ${game.id}:`, error);
+      game.resign(color);
+    }
+
+    afterGameChange(entry);
+  }, settings.botDelayMs);
+  entry.botTimer.unref?.();
+}
 
 const leaveQueue = (username) => {
   const index = queue.indexOf(username);
@@ -154,7 +193,7 @@ const startGame = (white, black) => {
     initialMs: settings.initialMs,
     white
   });
-  const entry = { acknowledged: new Set(), flagTimer: null, game };
+  const entry = { acknowledged: new Set(), botTimer: null, flagTimer: null, game };
   games.set(game.id, entry);
   log(`game ${game.id} started: ${white} (white) vs ${black} (black)`);
   afterGameChange(entry);
@@ -362,6 +401,18 @@ const onQuickPair = (socket) => () => {
   broadcastPlayers();
 };
 
+const onPlayBot = (socket) => () => {
+  const username = socket.data.username;
+  if (!username || isBusy(username)) {
+    return;
+  }
+
+  cancelInvitationsFor(username, `${username} is now in a match.`);
+  const humanIsWhite = Math.random() < 0.5;
+  startGame(humanIsWhite ? username : BOT_NAME, humanIsWhite ? BOT_NAME : username);
+  broadcastPlayers();
+};
+
 const onQuickPairCancel = (socket) => () => {
   if (leaveQueue(socket.data.username)) {
     broadcastPlayers();
@@ -418,6 +469,7 @@ const onConnect = (socket) => {
     challengeResponse: onChallengeResponse(socket),
     disconnect: onDisconnect(socket),
     gameResultAcknowledged: onGameResultAcknowledged(socket),
+    playBot: onPlayBot(socket),
     quickPair: onQuickPair(socket),
     quickPairCancel: onQuickPairCancel(socket),
     move: gameAction(socket, (game, color, { from, promotion, to }, now) => game.move(color, { from, promotion, to }, now)),

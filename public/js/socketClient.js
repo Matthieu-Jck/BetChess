@@ -11,7 +11,7 @@ import {
 import { playChallengeReceived, playChallengeSent, playNotice } from "./sound.js";
 
 const TOKEN_KEY = "betchess-session-token";
-const LOBBY_REQUESTS = new Set(["quickPair", "quickPairCancel"]);
+const LOBBY_REQUESTS = new Set(["playBot", "quickPair", "quickPairCancel"]);
 let memoryToken = null;
 
 // A random secret per browser. Presenting it again lets the server hand back

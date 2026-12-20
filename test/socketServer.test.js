@@ -4,6 +4,7 @@ import { after, before, describe, it } from "node:test";
 import { io as connect } from "socket.io-client";
 
 process.env.RECONNECT_GRACE_SECONDS = "0.3";
+process.env.BOT_DELAY_MS = "10";
 const { default: socketServer } = await import("../src/socketServer.js");
 
 let httpServer;
@@ -183,5 +184,25 @@ describe("play anyone", () => {
     const cancelled = nextEvent(solo, "players", (list) => list.find((player) => player.username === "quick3")?.waiting === false);
     solo.emit("quickPairCancel");
     await cancelled;
+  });
+});
+
+describe("bot opponent", () => {
+  it("starts a game against the bot, which moves and bets on its own", async () => {
+    const human = await join("solo1");
+    const first = nextEvent(human, "gameState");
+    human.emit("playBot");
+    const state = await first;
+    const botColor = state.you === "white" ? "black" : "white";
+    assert.equal(state[botColor], "Chester Bot");
+    assert.equal(state.opponentConnected, true);
+
+    if (state.you === "white") {
+      human.emit("move", { from: "e2", gameId: state.gameId, to: "e4" });
+    }
+
+    const myTurn = await nextEvent(human, "gameState", (next) => next.turn === next.you && next.moves.some((move) => move.color === botColor));
+    assert.equal(myTurn.stage, "move");
+    assert.equal(myTurn.status, "active");
   });
 });
