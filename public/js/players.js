@@ -14,17 +14,33 @@ const lobbyState = {
 const getMe = () => lobbyState.players.find((player) => player.username === lobbyState.currentUser);
 const getInviteStack = () => document.getElementById("invite-stack");
 const hasOutgoingInviteTo = (username) => Array.from(lobbyState.outgoingInvitations.values()).some((invite) => invite.to === username);
-const hasIncomingInviteFrom = (username) => Array.from(lobbyState.incomingInvitations.values()).some((invite) => invite.from === username);
+const findIncomingInviteFrom = (username) =>
+  Array.from(lobbyState.incomingInvitations.values()).find((invite) => invite.from === username);
+
+const respondToInvite = (invite, accept) => {
+  lobbyState.incomingInvitations.delete(invite.invitationId);
+  renderPlayers();
+  renderInviteStack();
+  lobbyState.onChallengeResponse?.({ accept, invitationId: invite.invitationId });
+};
+
+const createButton = (labelKey, className, onClick) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = t(labelKey);
+  button.addEventListener("click", onClick);
+  return button;
+};
 
 const createInviteButton = (player, meIsBusy) => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "invite-button";
 
+  // The status badge already says "In game" (or "Away"); a second, disabled button adds nothing.
   if (player.inGame) {
-    button.textContent = t("players.inGame");
-    button.disabled = true;
-    return button;
+    return null;
   }
 
   if (meIsBusy) {
@@ -39,10 +55,16 @@ const createInviteButton = (player, meIsBusy) => {
     return button;
   }
 
-  if (hasIncomingInviteFrom(player.username)) {
-    button.textContent = t("players.respond");
-    button.disabled = true;
-    return button;
+  // Answer right here: on phones the lobby panel covers the invite cards on the board.
+  const incoming = findIncomingInviteFrom(player.username);
+  if (incoming) {
+    const actions = document.createElement("div");
+    actions.className = "player-item__actions";
+    actions.append(
+      createButton("players.accept", "invite-button", () => respondToInvite(incoming, true)),
+      createButton("players.decline", "invite-button invite-button--ghost", () => respondToInvite(incoming, false))
+    );
+    return actions;
   }
 
   button.textContent = t("players.challenge");
@@ -77,27 +99,12 @@ const renderInviteStack = () => {
     const actions = document.createElement("div");
     actions.className = "invite-card__actions";
 
-    const acceptButton = document.createElement("button");
-    acceptButton.type = "button";
-    acceptButton.className = "invite-card__button invite-card__button--accept";
-    acceptButton.textContent = t("players.accept");
-    acceptButton.addEventListener("click", () => {
-      lobbyState.incomingInvitations.delete(invite.invitationId);
-      renderPlayers();
-      renderInviteStack();
-      lobbyState.onChallengeResponse?.({ accept: true, invitationId: invite.invitationId });
-    });
-
-    const declineButton = document.createElement("button");
-    declineButton.type = "button";
-    declineButton.className = "invite-card__button invite-card__button--decline";
-    declineButton.textContent = t("players.decline");
-    declineButton.addEventListener("click", () => {
-      lobbyState.incomingInvitations.delete(invite.invitationId);
-      renderPlayers();
-      renderInviteStack();
-      lobbyState.onChallengeResponse?.({ accept: false, invitationId: invite.invitationId });
-    });
+    const acceptButton = createButton("players.accept", "invite-card__button invite-card__button--accept", () =>
+      respondToInvite(invite, true)
+    );
+    const declineButton = createButton("players.decline", "invite-card__button invite-card__button--decline", () =>
+      respondToInvite(invite, false)
+    );
 
     actions.append(acceptButton, declineButton);
     card.append(title, actions);
@@ -142,7 +149,7 @@ const renderPlayers = () => {
 
     otherPlayers.forEach((player) => {
       const item = document.createElement("li");
-      item.className = "player-item";
+      item.className = findIncomingInviteFrom(player.username) ? "player-item player-item--incoming" : "player-item";
 
       const identity = document.createElement("div");
       identity.className = "player-item__identity";
@@ -157,7 +164,9 @@ const renderPlayers = () => {
       playerStatus.textContent = away ? t("players.away") : player.inGame ? t("players.inGame") : t("players.available");
 
       identity.append(playerName, playerStatus);
-      item.append(identity, createInviteButton(player, meIsBusy));
+      const action = createInviteButton(player, meIsBusy);
+      item.append(identity);
+      if (action) item.append(action);
       playerList.appendChild(item);
     });
 
@@ -191,6 +200,9 @@ export const displayPlayers = (me, players, onChallenge, onChallengeResponse) =>
   lobbyState.onChallengeResponse = onChallengeResponse;
   renderPlayers();
   renderInviteStack();
+  window.dispatchEvent(
+    new CustomEvent("betchess:players", { detail: { others: players.filter((player) => player.username !== me).length } })
+  );
 };
 
 export const trackIncomingChallenge = (invite) => {

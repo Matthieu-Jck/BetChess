@@ -12,9 +12,14 @@
   box-shadow: var(--shadow-md);
 }
 
+.timer-identity {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
 .timer-label {
-  flex: 0 1 auto;
-  max-width: 45%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -88,7 +93,6 @@
 
 /* One-line status next to each name: bets revealed, disconnections, lost bonus. */
 .timer-status {
-  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -96,6 +100,10 @@
   font-size: 0.78rem;
   font-weight: 700;
   color: rgba(248, 250, 252, 0.72);
+}
+
+.timer-status:empty {
+  display: none;
 }
 
 .timer-status[data-tone="good"] {

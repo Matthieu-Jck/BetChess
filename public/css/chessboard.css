@@ -53,18 +53,22 @@
 
 .notation-322f9 {
     cursor: default;
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 14px;
-    position: absolute
+    font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: clamp(9px, 1.5vmin, 12px);
+    font-weight: 700;
+    line-height: 1;
+    position: absolute;
+    z-index: 2
 }
 
 .alpha-d2270 {
-    bottom: 1px;
+    right: 4px;
+    bottom: 3px
 }
 
 .numeric-fc462 {
-    top: 2px;
-    left: 2px
+    top: 3px;
+    left: 4px
 }
 
 /* The opponent's last turn (both moves after a bonus turn). */

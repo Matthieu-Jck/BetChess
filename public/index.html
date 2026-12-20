@@ -101,8 +101,10 @@
             <div id="invite-stack" class="invite-stack" aria-live="polite"></div>
 
             <div class="timer-card timer-card--top">
-              <span class="timer-label" data-i18n="timer.opponent">Opponent</span>
-              <span class="timer-status" aria-live="polite"></span>
+              <div class="timer-identity">
+                <span class="timer-label" data-i18n="timer.opponent">Opponent</span>
+                <span class="timer-status" aria-live="polite"></span>
+              </div>
               <div id="top_timer">20:00</div>
             </div>
 
@@ -111,13 +113,30 @@
                 <div id="chess-display">
                   <div id="chess-board" class="chess-board"></div>
                   <svg class="chessboard-svg-overlay" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+                  <div id="board-idle" class="board-idle" hidden>
+                    <div class="board-idle__card">
+                      <p class="board-idle__kicker" data-i18n="how.kicker">How it works</p>
+                      <ol class="how-steps">
+                        <li><span class="how-steps__n" aria-hidden="true">1</span><span data-i18n="how.move">Play your move</span></li>
+                        <li><span class="how-steps__n" aria-hidden="true">2</span><span data-i18n="how.bet">Bet on their reply</span></li>
+                        <li><span class="how-steps__n how-steps__n--gold" aria-hidden="true">3</span><span data-i18n="how.bonus">Guess right, move twice</span></li>
+                      </ol>
+                      <p id="board-idle-alone" class="board-idle__alone" data-i18n="idle.alone" hidden>Nobody else is online yet. Invite a friend to play.</p>
+                      <div class="board-idle__actions">
+                        <button id="board-idle-find" type="button" class="board-idle__button board-idle__button--primary" data-i18n="idle.find">Find an opponent</button>
+                        <button id="board-idle-share" type="button" class="board-idle__button" data-i18n="idle.share">Invite a friend</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div class="timer-card timer-card--bottom">
-              <span class="timer-label" data-i18n="timer.you">You</span>
-              <span class="timer-status" aria-live="polite"></span>
+              <div class="timer-identity">
+                <span class="timer-label" data-i18n="timer.you">You</span>
+                <span class="timer-status" aria-live="polite"></span>
+              </div>
               <button id="surrender-button" class="surrender-button" type="button" data-i18n="game.surrender" hidden>Surrender</button>
               <div id="bottom_timer">20:00</div>
             </div>
@@ -225,6 +244,11 @@
       <p class="popup-kicker" data-i18n="username.kicker">Start a session</p>
       <h2 id="usernameTitle" data-i18n="username.title">Choose a username</h2>
       <p class="popup-copy" data-i18n="username.copy">Pick a short handle so other players can invite you to a match.</p>
+      <ol class="how-steps">
+        <li><span class="how-steps__n" aria-hidden="true">1</span><span data-i18n="how.move">Play your move</span></li>
+        <li><span class="how-steps__n" aria-hidden="true">2</span><span data-i18n="how.bet">Bet on their reply</span></li>
+        <li><span class="how-steps__n how-steps__n--gold" aria-hidden="true">3</span><span data-i18n="how.bonus">Guess right, move twice</span></li>
+      </ol>
 
       <form id="usernameForm" novalidate>
         <label class="sr-only" for="usernameInput" data-i18n="username.label">Username</label>
@@ -249,6 +273,7 @@
   <script src="/public/js/timer.js" type="module"></script>
   <script src="/public/js/socketClient.js" type="module"></script>
   <script src="/public/js/game.js" type="module"></script>
+  <script src="/public/js/idle.js" type="module"></script>
 </body>
 
 </html>

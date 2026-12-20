@@ -209,6 +209,7 @@ const initBoard = (username) => {
     resetTimers();
     setSurrenderVisible(false);
     renderBoard({ draggable: false, orientation: "white", position: EMPTY_POSITION });
+    window.dispatchEvent(new CustomEvent("betchess:idle"));
   };
 
   const showFinishedGame = (game) => {

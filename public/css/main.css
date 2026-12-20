@@ -109,8 +109,8 @@ body::before {
   aspect-ratio: 1;
   margin: 0 auto;
   overflow: hidden;
-  border-radius: 0;
-  box-shadow: var(--shadow-lg);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255, 236, 205, 0.16), var(--shadow-lg);
 }
 
 .chess-board {
@@ -141,6 +141,124 @@ body > img[data-piece] {
   height: 100%;
   pointer-events: none;
   z-index: 3;
+}
+
+/* Between games: how to play, and how to find an opponent. */
+.board-idle {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 6%;
+  background: radial-gradient(circle at 50% 42%, rgba(16, 18, 25, 0.5), rgba(16, 18, 25, 0.84));
+  backdrop-filter: blur(2px);
+}
+
+.board-idle[hidden] {
+  display: none;
+}
+
+.board-idle__card {
+  width: min(100%, 380px);
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(230, 184, 105, 0.32);
+  background: linear-gradient(180deg, rgba(36, 37, 47, 0.95), rgba(19, 21, 29, 0.95));
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 245, 221, 0.08);
+}
+
+.board-idle__kicker {
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.board-idle__alone {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.board-idle__alone[hidden] {
+  display: none;
+}
+
+.board-idle__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.board-idle__button {
+  flex: 1 1 auto;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 11px 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.board-idle__button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.board-idle__button--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #d7b16c, #cd7757);
+  color: #171b24;
+}
+
+.board-idle__button[hidden] {
+  display: none;
+}
+
+/* The three-step summary, on the board and in the welcome popup. */
+.how-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.how-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.how-steps__n {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(114, 199, 177, 0.42);
+  background: rgba(114, 199, 177, 0.15);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.how-steps__n--gold {
+  border-color: rgba(224, 183, 104, 0.55);
+  background: rgba(224, 183, 104, 0.18);
+  color: var(--gold);
 }
 
 .drawer {
@@ -261,7 +379,6 @@ body > img[data-piece] {
   }
 
   .board-area {
-    --board-size: min(calc(100dvh - 286px), calc(100vw - 430px), 720px);
     min-width: 0;
   }
 
@@ -307,7 +424,7 @@ body > img[data-piece] {
   }
 
   .board-area {
-    --board-size: min(calc(100vw - 10px), calc(100dvh - 334px), 99vw);
+    --board-size: min(calc(100vw - 10px), calc(100dvh - 270px));
   }
 
   .board-playfield {
@@ -323,16 +440,37 @@ body > img[data-piece] {
     max-height: calc(100dvh - 94px);
     padding: 18px;
   }
+
+  .board-idle__card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .how-steps {
+    gap: 8px;
+  }
+
+  .how-steps li {
+    font-size: 0.92rem;
+  }
 }
 
 @media (max-height: 720px) {
   .board-area {
-    --board-size: min(calc(100dvh - 262px), calc(100vw - 36px), 74vh);
+    --board-size: min(calc(100dvh - 306px), calc(100vw - 36px), 74vh);
   }
 }
 
 @media (max-width: 720px) and (max-height: 720px) {
   .board-area {
-    --board-size: min(calc(100vw - 10px), calc(100dvh - 308px), 99vw);
+    --board-size: min(calc(100vw - 10px), calc(100dvh - 270px));
+  }
+}
+
+/* Last, so it wins over the max-height rule above. The board leaves room for the
+   header, both clocks and the turn track (measured at 720 to 1080px tall). */
+@media (min-width: 1180px) and (min-height: 680px) {
+  .board-area {
+    --board-size: min(calc(100dvh - 316px), calc(100vw - 430px), 720px);
   }
 }
