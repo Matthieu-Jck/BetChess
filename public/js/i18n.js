@@ -162,7 +162,13 @@ const dictionaries = {
     "terms.gambling": "Do not use the app for unlawful or deceptive gambling claims.",
     "terms.statusTitle": "Service status",
     "terms.statusBody": "BetChess is provided as-is. Features, timers, sounds, and multiplayer behavior may change while the project evolves.",
-    "terms.privacy": "Privacy policy"
+    "terms.privacy": "Privacy policy",
+    "promotion.title": "Promote to",
+    "promotion.q": "Queen",
+    "promotion.r": "Rook",
+    "promotion.b": "Bishop",
+    "promotion.n": "Knight",
+    "promotion.cancel": "Cancel"
   },
   fr: {
     "page.support.title": "Support BetChess",
@@ -312,7 +318,13 @@ const dictionaries = {
     "terms.gambling": "N'utilisez pas l'application pour des affirmations de jeu d'argent illégales ou trompeuses.",
     "terms.statusTitle": "État du service",
     "terms.statusBody": "BetChess est fourni tel quel. Les fonctionnalités, timers, sons et comportements multijoueur peuvent évoluer.",
-    "terms.privacy": "Politique de confidentialité"
+    "terms.privacy": "Politique de confidentialité",
+    "promotion.title": "Promouvoir en",
+    "promotion.q": "Dame",
+    "promotion.r": "Tour",
+    "promotion.b": "Fou",
+    "promotion.n": "Cavalier",
+    "promotion.cancel": "Annuler"
   },
   de: {
     "page.support.title": "BetChess Support",
@@ -462,7 +474,13 @@ const dictionaries = {
     "terms.gambling": "Nutze die App nicht für illegale oder irreführende Glücksspielbehauptungen.",
     "terms.statusTitle": "Dienststatus",
     "terms.statusBody": "BetChess wird wie besehen bereitgestellt. Funktionen, Timer, Sounds und Multiplayer-Verhalten können sich ändern.",
-    "terms.privacy": "Datenschutzrichtlinie"
+    "terms.privacy": "Datenschutzrichtlinie",
+    "promotion.title": "Umwandeln in",
+    "promotion.q": "Dame",
+    "promotion.r": "Turm",
+    "promotion.b": "Läufer",
+    "promotion.n": "Springer",
+    "promotion.cancel": "Abbrechen"
   },
   es: {
     "page.support.title": "Soporte de BetChess",
@@ -612,7 +630,13 @@ const dictionaries = {
     "terms.gambling": "No uses la app para afirmaciones ilegales o engañosas sobre apuestas.",
     "terms.statusTitle": "Estado del servicio",
     "terms.statusBody": "BetChess se ofrece tal cual. Funciones, temporizadores, sonidos y multijugador pueden cambiar.",
-    "terms.privacy": "Política de privacidad"
+    "terms.privacy": "Política de privacidad",
+    "promotion.title": "Promocionar a",
+    "promotion.q": "Dama",
+    "promotion.r": "Torre",
+    "promotion.b": "Alfil",
+    "promotion.n": "Caballo",
+    "promotion.cancel": "Cancelar"
   },
   it: {
     "page.support.title": "Supporto BetChess",
@@ -762,7 +786,13 @@ const dictionaries = {
     "terms.gambling": "Non usare l'app per dichiarazioni illegali o ingannevoli sul gioco d'azzardo.",
     "terms.statusTitle": "Stato del servizio",
     "terms.statusBody": "BetChess è fornito così com'è. Funzioni, timer, suoni e multiplayer possono cambiare.",
-    "terms.privacy": "Informativa privacy"
+    "terms.privacy": "Informativa privacy",
+    "promotion.title": "Promuovi a",
+    "promotion.q": "Donna",
+    "promotion.r": "Torre",
+    "promotion.b": "Alfiere",
+    "promotion.n": "Cavallo",
+    "promotion.cancel": "Annulla"
   },
   zh: {
     "page.support.title": "BetChess 支持",
@@ -912,7 +942,13 @@ const dictionaries = {
     "terms.gambling": "不要将本应用用于非法或误导性的赌博宣传。",
     "terms.statusTitle": "服务状态",
     "terms.statusBody": "BetChess 按现状提供。功能、计时器、声音和多人行为可能会变化。",
-    "terms.privacy": "隐私政策"
+    "terms.privacy": "隐私政策",
+    "promotion.title": "升变为",
+    "promotion.q": "后",
+    "promotion.r": "车",
+    "promotion.b": "象",
+    "promotion.n": "马",
+    "promotion.cancel": "取消"
   },
   ja: {
     "page.support.title": "BetChess サポート",
@@ -1062,7 +1098,13 @@ const dictionaries = {
     "terms.gambling": "違法または誤解を招くギャンブル表現にアプリを使わないでください。",
     "terms.statusTitle": "サービス状態",
     "terms.statusBody": "BetChess は現状のまま提供されます。機能、タイマー、サウンド、マルチプレイ動作は変更される場合があります。",
-    "terms.privacy": "プライバシーポリシー"
+    "terms.privacy": "プライバシーポリシー",
+    "promotion.title": "プロモーション先",
+    "promotion.q": "クイーン",
+    "promotion.r": "ルーク",
+    "promotion.b": "ビショップ",
+    "promotion.n": "ナイト",
+    "promotion.cancel": "キャンセル"
   }
 };
 

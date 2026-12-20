@@ -34,6 +34,7 @@ const EMPTY_POSITION = {};
 const HIGHLIGHT_CLASS = "betchess-highlight";
 const LAST_MOVE_CLASS = "betchess-last-move";
 const FILES = "abcdefgh".split("");
+const PROMOTION_PIECES = ["q", "r", "b", "n"];
 
 const formatMove = (move) => t("move.format", { from: move.from, to: move.to });
 const placementOf = (fen) => fen.split(" ")[0];
@@ -47,6 +48,7 @@ const initBoard = (username) => {
     game: null,
     graceTimer: null,
     pending: false,
+    promotion: null,
     resultDismissHandler: null,
     resultGameId: null,
     resultMessage: null
@@ -199,6 +201,7 @@ const initBoard = (username) => {
   };
 
   const renderIdleBoard = () => {
+    closePromotionPicker();
     hideResultPopup({ immediate: true });
     stopGraceCountdown();
     state.engine.reset();
@@ -393,6 +396,7 @@ const initBoard = (username) => {
       enterGame(game);
     }
 
+    closePromotionPicker();
     state.game = game;
     state.pending = false;
     state.engine.load(game.fen);
@@ -422,7 +426,7 @@ const initBoard = (username) => {
   // --- player input -------------------------------------------------------
 
   function onDragStart(source, piece) {
-    if (!canAct()) {
+    if (!canAct() || state.promotion) {
       return false;
     }
 
@@ -447,17 +451,119 @@ const initBoard = (username) => {
   }
 
   const sendMove = (from, to) => {
-    const move = state.engine.move({ from, promotion: "q", to });
-    if (!move) {
+    const candidates = state.engine.moves({ square: from, verbose: true }).filter((move) => move.to === to);
+    if (candidates.length === 0) {
       return SNAPBACK;
+    }
+
+    if (candidates.some((move) => move.promotion)) {
+      openPromotionPicker(from, to);
+      return SNAPBACK;
+    }
+
+    commitMove(from, to, null);
+    return undefined;
+  };
+
+  const commitMove = (from, to, promotion) => {
+    const move = state.engine.move(promotion ? { from, promotion, to } : { from, to });
+    if (!move) {
+      return;
     }
 
     state.pending = true;
     removeArrows();
     playMove(Boolean(move.captured));
+    if (promotion) {
+      state.board.position(placementOf(state.engine.fen()), false);
+    }
+
     updateHighlights();
-    state.actions.move?.({ from, gameId: state.game.gameId, promotion: "q", to });
-    return undefined;
+    state.actions.move?.({ from, gameId: state.game.gameId, promotion: promotion ?? undefined, to });
+  };
+
+  function closePromotionPicker() {
+    if (!state.promotion) {
+      return;
+    }
+
+    document.removeEventListener("keydown", state.promotion.onKey);
+    state.promotion.element.remove();
+    state.promotion = null;
+  }
+
+  const openPromotionPicker = (from, to) => {
+    closePromotionPicker();
+    const display = document.getElementById("chess-display");
+    if (!display) {
+      return;
+    }
+
+    const prefix = state.game.you === "white" ? "w" : "b";
+    const element = document.createElement("div");
+    element.className = "promotion-picker";
+    element.setAttribute("role", "dialog");
+    element.setAttribute("aria-modal", "true");
+
+    const card = document.createElement("div");
+    card.className = "promotion-picker__card";
+
+    const title = document.createElement("p");
+    title.className = "promotion-picker__title";
+    title.id = "promotion-picker-title";
+    title.textContent = t("promotion.title");
+    element.setAttribute("aria-labelledby", title.id);
+
+    const choices = document.createElement("div");
+    choices.className = "promotion-picker__choices";
+    PROMOTION_PIECES.forEach((piece) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "promotion-picker__choice";
+      button.setAttribute("aria-label", t(`promotion.${piece}`));
+      button.title = t(`promotion.${piece}`);
+      const image = document.createElement("img");
+      image.src = `/public/images/pieces/${prefix}${piece.toUpperCase()}.svg`;
+      image.alt = "";
+      button.append(image);
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closePromotionPicker();
+        if (canAct() && state.game.stage === "move") {
+          commitMove(from, to, piece);
+        }
+      });
+      choices.append(button);
+    });
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "promotion-picker__cancel";
+    cancel.textContent = t("promotion.cancel");
+
+    const dismiss = () => {
+      closePromotionPicker();
+      updateHighlights();
+    };
+    cancel.addEventListener("click", dismiss);
+    element.addEventListener("click", (event) => {
+      if (event.target === element) {
+        dismiss();
+      }
+    });
+
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        dismiss();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+
+    card.append(title, choices, cancel);
+    element.append(card);
+    display.append(element);
+    state.promotion = { element, onKey };
+    choices.querySelector("button")?.focus();
   };
 
   const sendBet = (from, to) => {
@@ -521,6 +627,7 @@ const initBoard = (username) => {
   };
 
   onLanguageChange(() => {
+    closePromotionPicker();
     if (state.resultMessage) {
       showResultPopup(state.resultMessage);
     }

@@ -268,3 +268,14 @@ describe("game endings", () => {
     rejects(() => game.resign("b", 0), "gameOver");
   });
 });
+
+describe("promotion", () => {
+  it("promotes to the piece the player picks", () => {
+    for (const piece of ["q", "r", "b", "n"]) {
+      const game = newGame({ fen: "7k/P7/8/8/8/8/8/K7 w - - 0 1" });
+      game.move("w", { from: "a7", promotion: piece, to: "a8" }, 0);
+      assert.equal(game.chess.get("a8").type, piece);
+      assert.equal(game.moves.at(-1).promotion, piece);
+    }
+  });
+});
