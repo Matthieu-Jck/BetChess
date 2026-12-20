@@ -9,6 +9,7 @@ import {
   trackOutgoingChallenge
 } from "./players.js";
 import { playChallengeReceived, playChallengeSent, playNotice } from "./sound.js";
+import { hideConnectionLost, showConnectionLost } from "./connection.js";
 
 const TOKEN_KEY = "betchess-session-token";
 const LOBBY_REQUESTS = new Set(["playBot", "quickPair", "quickPairCancel"]);
@@ -54,6 +55,7 @@ export const socketClient = (userName) => {
   window.addEventListener("betchess:request", onRequest);
 
   socket.on("connect", () => {
+    hideConnectionLost();
     emitEvent("userConnected", { sessionToken: getSessionToken(), userName });
   });
 
@@ -120,14 +122,24 @@ export const socketClient = (userName) => {
     callbacks.onActionRejected?.(rejection);
   });
 
+  socket.on("connect_error", () => {
+    if (socket.active) {
+      showConnectionLost();
+    }
+  });
+
   socket.on("disconnect", () => {
     // socket.io reconnects on its own; the server keeps our seat meanwhile.
     clearAllChallenges();
+    if (socket.active) {
+      showConnectionLost();
+    }
     callbacks.onConnectionLost?.();
   });
 
   return {
     disconnect: () => {
+      hideConnectionLost();
       window.removeEventListener("betchess:request", onRequest);
       socket.disconnect();
     },

@@ -112,6 +112,10 @@
 
             <div class="board-container">
               <div class="board-surface">
+                <div id="board-bet-hint" class="board-hint" role="status" hidden>
+                  <img src="/public/images/pieces/bN.svg" alt="" />
+                  <span></span>
+                </div>
                 <div id="chess-display">
                   <div id="chess-board" class="chess-board"></div>
                   <svg class="chessboard-svg-overlay" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
@@ -212,6 +216,16 @@
     </main>
 
     <div id="drawer-scrim" class="drawer-scrim" hidden></div>
+  </div>
+
+  <div id="connection-status" class="connection-status" role="status" hidden>
+    <svg class="connection-status__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path class="connection-status__arc connection-status__arc--3" d="M2.5 9a14 14 0 0 1 19 0" />
+      <path class="connection-status__arc connection-status__arc--2" d="M5.8 12.4a9.3 9.3 0 0 1 12.4 0" />
+      <path class="connection-status__arc connection-status__arc--1" d="M9 15.8a4.6 4.6 0 0 1 6 0" />
+      <circle cx="12" cy="19.2" r="1.4" />
+    </svg>
+    <span>Connection lost. Reconnecting…</span>
   </div>
 
   <div id="bonus-toast" class="bonus-toast" aria-live="polite" aria-atomic="true" hidden>

@@ -252,10 +252,16 @@ const playWin = () => {
     return;
   }
 
-  scheduleTone(start, 392, { duration: 0.12, gain: 0.03, type: "triangle" });
-  scheduleTone(start + 0.09, 523, { duration: 0.14, gain: 0.032, type: "triangle" });
-  scheduleTone(start + 0.19, 659, { duration: 0.18, gain: 0.035, type: "sine" });
-  scheduleTone(start + 0.31, 784, { duration: 0.28, gain: 0.03, type: "sine" });
+  [0, 0.06, 0.11, 0.17, 0.24, 0.3].forEach((offset, index) => {
+    scheduleNoise(start + offset, { duration: 0.05, filterFrequency: 3600 + index * 300, gain: 0.03 });
+    scheduleTone(start + offset, 2100 + index * 160, { duration: 0.07, gain: 0.012, type: "sine" });
+  });
+  [523, 659, 784, 1047].forEach((frequency, index) => {
+    scheduleTone(start + 0.38 + index * 0.1, frequency, { duration: 0.22, gain: 0.034, type: "triangle" });
+  });
+  [523, 659, 784, 1047].forEach((frequency) => {
+    scheduleTone(start + 0.82, frequency, { duration: 1.1, filterFrequency: 2600, gain: 0.018, type: "triangle" });
+  });
 };
 
 const playLose = () => {

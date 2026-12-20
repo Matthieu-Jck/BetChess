@@ -25,6 +25,7 @@ import {
 } from "./sound.js";
 import { resetTimers, setClock, setOpponentStatus, setPlayerStatus, setupTimers } from "./timer.js";
 import { getGameResultContent, onLanguageChange, t } from "./i18n.js";
+import { celebrateWin, stopCelebration } from "./celebrate.js";
 
 // The server owns the game. This module renders the latest `gameState` it sent,
 // checks drags locally only to give instant feedback, and sends the player's
@@ -34,6 +35,8 @@ const SNAPBACK = "snapback";
 const EMPTY_POSITION = {};
 const HIGHLIGHT_CLASS = "betchess-highlight";
 const LAST_MOVE_CLASS = "betchess-last-move";
+const TARGET_CLASS = "betchess-target";
+const SVG_NS = "http://www.w3.org/2000/svg";
 const FILES = "abcdefgh".split("");
 const PROMOTION_PIECES = ["q", "r", "b", "n"];
 
@@ -130,6 +133,35 @@ const initBoard = (username) => {
     clearClass(LAST_MOVE_CLASS);
     movableSquares().forEach((square) => squareElement(square)?.classList.add(HIGHLIGHT_CLASS));
     lastMoveSquares().forEach((square) => squareElement(square)?.classList.add(LAST_MOVE_CLASS));
+    updateBetHint();
+  };
+
+  const updateBetHint = () => {
+    const hint = document.getElementById("board-bet-hint");
+    if (!hint) {
+      return;
+    }
+
+    const show = canAct() && state.game.stage === "bet";
+    hint.hidden = !show;
+    if (!show) {
+      return;
+    }
+
+    const color = state.game.you === "white" ? "black" : "white";
+    const icon = hint.querySelector("img");
+    const text = hint.querySelector("span");
+    if (icon) {
+      icon.src = `/public/images/pieces/${color.charAt(0)}N.svg`;
+    }
+    if (text) {
+      text.textContent = t(`board.betHint.${color}`);
+    }
+  };
+
+  const showTargets = (source) => {
+    clearClass(TARGET_CLASS);
+    state.engine.moves({ square: source, verbose: true }).forEach((move) => squareElement(move.to)?.classList.add(TARGET_CLASS));
   };
 
   const renderMoveList = () => {
@@ -266,6 +298,7 @@ const initBoard = (username) => {
 
   const renderIdleBoard = () => {
     closePromotionPicker();
+    stopCelebration();
     hideResultPopup({ immediate: true });
     stopGraceCountdown();
     state.engine.reset();
@@ -299,6 +332,8 @@ const initBoard = (username) => {
     } else if (game.result.winner === game.you) {
       sayYouWin(line);
       playWin();
+      celebrateWin(() => showResultPopup(result));
+      return;
     } else {
       sayYouLose(line);
       playLose();
@@ -497,14 +532,19 @@ const initBoard = (username) => {
       return false;
     }
 
-    if (state.game.stage === "move") {
-      return pieceColor(piece) === state.game.you && !state.game.blockedSquares.includes(source);
-    }
+    const allowed =
+      state.game.stage === "move"
+        ? pieceColor(piece) === state.game.you && !state.game.blockedSquares.includes(source)
+        : pieceColor(piece) !== state.game.you;
 
-    return pieceColor(piece) !== state.game.you;
+    if (allowed) {
+      showTargets(source);
+    }
+    return allowed;
   }
 
   function onDrop(source, target) {
+    clearClass(TARGET_CLASS);
     if (source === target || !canAct()) {
       return SNAPBACK;
     }
@@ -695,6 +735,7 @@ const initBoard = (username) => {
 
   onLanguageChange(() => {
     closePromotionPicker();
+    updateBetHint();
     if (state.resultMessage) {
       showResultPopup(state.resultMessage);
     }
@@ -708,60 +749,92 @@ const initBoard = (username) => {
   // --- bet arrow ----------------------------------------------------------
 
   function drawArrow(from, to, perspectiveColor) {
-    const fromPos = notationToPosition(from, perspectiveColor);
-    const toPos = notationToPosition(to, perspectiveColor);
     const svg = document.querySelector(".chessboard-svg-overlay");
-
     if (!svg) {
       return;
     }
 
     removeArrows();
 
+    const square = 12.5;
+    const fromPos = notationToPosition(from, perspectiveColor);
+    const toPos = notationToPosition(to, perspectiveColor);
+    const piece = state.engine.get(from);
     const dx = toPos.x - fromPos.x;
     const dy = toPos.y - fromPos.y;
-    const length = Math.hypot(dx, dy) || 1;
-    const unitX = dx / length;
-    const unitY = dy / length;
-    const perpX = -unitY;
-    const perpY = unitX;
-    const startInset = Math.min(2.2, Math.max(1.4, length * 0.12));
-    const ringRadius = 2.35;
-    const headLength = Math.min(4.9, Math.max(3.5, length * 0.24));
-    const headWidth = headLength * 0.72;
-    const shaftEndInset = ringRadius + headLength * 0.74;
-    const startX = fromPos.x + unitX * startInset;
-    const startY = fromPos.y + unitY * startInset;
-    const endX = toPos.x - unitX * shaftEndInset;
-    const endY = toPos.y - unitY * shaftEndInset;
-    const tipX = toPos.x - unitX * (ringRadius + 0.5);
-    const tipY = toPos.y - unitY * (ringRadius + 0.5);
-    const baseX = tipX - unitX * headLength;
-    const baseY = tipY - unitY * headLength;
-    const leftX = baseX + perpX * (headWidth / 2);
-    const leftY = baseY + perpY * (headWidth / 2);
-    const rightX = baseX - perpX * (headWidth / 2);
-    const rightY = baseY - perpY * (headWidth / 2);
+    const isKnight = piece?.type === "n" && Math.abs(dx) !== Math.abs(dy);
+    const corner = Math.abs(dx) > Math.abs(dy) ? { x: toPos.x, y: fromPos.y } : { x: fromPos.x, y: toPos.y };
+    const lastFrom = isKnight ? corner : fromPos;
+    const legX = toPos.x - lastFrom.x;
+    const legY = toPos.y - lastFrom.y;
+    const legLength = Math.hypot(legX, legY) || 1;
+    const unitX = legX / legLength;
+    const unitY = legY / legLength;
+    const headLength = 3.6;
+    const headWidth = 4.4;
+    const tip = { x: toPos.x - unitX * 2.4, y: toPos.y - unitY * 2.4 };
+    const base = { x: tip.x - unitX * headLength, y: tip.y - unitY * headLength };
+    const firstLeg = isKnight ? corner : toPos;
+    const firstLength = Math.hypot(firstLeg.x - fromPos.x, firstLeg.y - fromPos.y) || 1;
+    const start = {
+      x: fromPos.x + ((firstLeg.x - fromPos.x) / firstLength) * 3.2,
+      y: fromPos.y + ((firstLeg.y - fromPos.y) / firstLength) * 3.2
+    };
+    const shaft = isKnight ? [start, corner, base] : [start, base];
+    const shaftPath = shaft.map((point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`).join(" ");
+    const headPoints = [
+      `${tip.x},${tip.y}`,
+      `${base.x - unitY * (headWidth / 2)},${base.y + unitX * (headWidth / 2)}`,
+      `${base.x + unitY * (headWidth / 2)},${base.y - unitX * (headWidth / 2)}`
+    ].join(" ");
 
     const element = (name, attributes) => {
-      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+      const node = document.createElementNS(SVG_NS, name);
       Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
       return node;
     };
+    const squareRect = (pos, attributes) =>
+      element("rect", { height: square - 1.2, rx: 1.4, width: square - 1.2, x: pos.x - square / 2 + 0.6, y: pos.y - square / 2 + 0.6, ...attributes });
 
-    const line = (stroke, width) =>
-      element("line", { stroke, "stroke-linecap": "round", "stroke-width": width, x1: startX, x2: endX, y1: startY, y2: endY });
-    const head = (fill) => element("polygon", { fill, points: `${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}` });
-
-    svg.append(
-      line("rgba(11, 14, 20, 0.46)", "3.6"),
-      element("circle", { cx: toPos.x, cy: toPos.y, fill: "none", r: ringRadius + 0.35, stroke: "rgba(11, 14, 20, 0.42)", "stroke-width": "2.6" }),
-      line("#f1cb74", "2.15"),
-      head("rgba(11, 14, 20, 0.46)"),
-      head("#f1cb74"),
-      element("circle", { cx: fromPos.x, cy: fromPos.y, fill: "#f4f0e6", r: "1.45", stroke: "#f1cb74", "stroke-width": "0.5" }),
-      element("circle", { cx: toPos.x, cy: toPos.y, fill: "rgba(241, 203, 116, 0.16)", r: ringRadius, stroke: "#f1cb74", "stroke-width": "0.85" })
+    const group = element("g", { class: "bet-arrow" });
+    group.append(
+      squareRect(fromPos, { fill: "rgba(201, 164, 76, 0.16)", stroke: "#c9a44c", "stroke-dasharray": "1.6 1.2", "stroke-width": 0.55 }),
+      squareRect(toPos, { fill: "rgba(201, 164, 76, 0.3)", stroke: "#c9a44c", "stroke-width": 0.7 })
     );
+
+    if (piece) {
+      group.append(
+        element("image", {
+          height: square * 0.86,
+          href: `/public/images/pieces/${piece.color}${piece.type.toUpperCase()}.svg`,
+          opacity: 0.55,
+          width: square * 0.86,
+          x: toPos.x - square * 0.43,
+          y: toPos.y - square * 0.43
+        })
+      );
+    }
+
+    const outline = "rgba(10, 33, 25, 0.55)";
+    group.append(
+      element("path", { d: shaftPath, fill: "none", stroke: outline, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 2.9 }),
+      element("polygon", { fill: outline, points: headPoints, stroke: outline, "stroke-linejoin": "round", "stroke-width": 1.1 }),
+      element("path", { d: shaftPath, fill: "none", stroke: "#c9a44c", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 1.8 }),
+      element("polygon", { fill: "#c9a44c", points: headPoints, stroke: "#c9a44c", "stroke-linejoin": "round", "stroke-width": 0.5 })
+    );
+
+    const chipOffset = square / 2 - 2.6;
+    const chip = {
+      x: toPos.x + (unitX < 0 ? -chipOffset : chipOffset),
+      y: toPos.y + (unitY > 0 ? chipOffset : -chipOffset)
+    };
+    group.append(
+      element("circle", { cx: chip.x, cy: chip.y, fill: "#c9a44c", r: 2, stroke: "rgba(10, 33, 25, 0.6)", "stroke-width": 0.35 }),
+      element("circle", { cx: chip.x, cy: chip.y, fill: "none", r: 1.55, stroke: "#f3ecd9", "stroke-dasharray": "0.7 0.6", "stroke-width": 0.5 }),
+      element("circle", { cx: chip.x, cy: chip.y, fill: "#0e2b22", r: 0.9 })
+    );
+
+    svg.append(group);
   }
 
   function notationToPosition(notation, color) {

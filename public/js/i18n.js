@@ -191,7 +191,11 @@ const dictionaries = {
     "coach.wait.title": "{name}'s turn",
     "coach.placed.body": "Your bet: {move}. If {name} plays it, you move twice next turn.",
     "coach.opponent.body": "Wait for {name}'s move. Then you play and bet on their reply.",
-    "coach.result.body": "Find a new opponent or play the bot."
+    "coach.result.body": "Find a new opponent or play the bot.",
+    "board.betHint.white": "Bet: drag a white piece to its next square",
+    "board.betHint.black": "Bet: drag a black piece to its next square",
+    "celebrate.win": "You win!",
+    "connection.lost": "Connection lost. Reconnecting…"
   },
   fr: {
     "page.support.title": "Support BetChess",
@@ -370,7 +374,11 @@ const dictionaries = {
     "coach.wait.title": "Au tour de {name}",
     "coach.placed.body": "Votre pari : {move}. Si {name} le joue, vous jouez deux coups au prochain tour.",
     "coach.opponent.body": "Attendez le coup de {name}. Ensuite vous jouez et pariez sur sa réponse.",
-    "coach.result.body": "Trouvez un nouvel adversaire ou jouez contre le bot."
+    "coach.result.body": "Trouvez un nouvel adversaire ou jouez contre le bot.",
+    "board.betHint.white": "Pari : glissez une pièce blanche là où elle ira",
+    "board.betHint.black": "Pari : glissez une pièce noire là où elle ira",
+    "celebrate.win": "Victoire !",
+    "connection.lost": "Connexion perdue. Reconnexion…"
   },
   de: {
     "page.support.title": "BetChess Support",
@@ -549,7 +557,11 @@ const dictionaries = {
     "coach.wait.title": "{name} ist am Zug",
     "coach.placed.body": "Deine Wette: {move}. Spielt {name} diesen Zug, ziehst du nächste Runde zweimal.",
     "coach.opponent.body": "Warte auf den Zug von {name}. Dann ziehst du und wettest auf die Antwort.",
-    "coach.result.body": "Such dir einen neuen Gegner oder spiel gegen den Bot."
+    "coach.result.body": "Such dir einen neuen Gegner oder spiel gegen den Bot.",
+    "board.betHint.white": "Wette: ziehe eine weiße Figur auf ihr nächstes Feld",
+    "board.betHint.black": "Wette: ziehe eine schwarze Figur auf ihr nächstes Feld",
+    "celebrate.win": "Gewonnen!",
+    "connection.lost": "Verbindung verloren. Neuer Versuch…"
   },
   es: {
     "page.support.title": "Soporte de BetChess",
@@ -728,7 +740,11 @@ const dictionaries = {
     "coach.wait.title": "Turno de {name}",
     "coach.placed.body": "Tu apuesta: {move}. Si {name} la juega, juegas dos veces en el próximo turno.",
     "coach.opponent.body": "Espera la jugada de {name}. Luego juegas y apuestas por su respuesta.",
-    "coach.result.body": "Busca un nuevo rival o juega contra el bot."
+    "coach.result.body": "Busca un nuevo rival o juega contra el bot.",
+    "board.betHint.white": "Apuesta: arrastra una pieza blanca a su próxima casilla",
+    "board.betHint.black": "Apuesta: arrastra una pieza negra a su próxima casilla",
+    "celebrate.win": "¡Has ganado!",
+    "connection.lost": "Conexión perdida. Reconectando…"
   },
   it: {
     "page.support.title": "Supporto BetChess",
@@ -907,7 +923,11 @@ const dictionaries = {
     "coach.wait.title": "Tocca a {name}",
     "coach.placed.body": "La tua scommessa: {move}. Se {name} la gioca, al prossimo turno muovi due volte.",
     "coach.opponent.body": "Aspetta la mossa di {name}. Poi giochi e scommetti sulla sua risposta.",
-    "coach.result.body": "Trova un nuovo avversario o gioca contro il bot."
+    "coach.result.body": "Trova un nuovo avversario o gioca contro il bot.",
+    "board.betHint.white": "Scommessa: trascina un pezzo bianco dove andrà",
+    "board.betHint.black": "Scommessa: trascina un pezzo nero dove andrà",
+    "celebrate.win": "Hai vinto!",
+    "connection.lost": "Connessione persa. Riconnessione…"
   },
   zh: {
     "page.support.title": "BetChess 支持",
@@ -1086,7 +1106,11 @@ const dictionaries = {
     "coach.wait.title": "{name} 的回合",
     "coach.placed.body": "你的押注：{move}。如果 {name} 这样走，下回合你可以走两步。",
     "coach.opponent.body": "等待 {name} 走棋。然后轮到你走棋并押注对方的应着。",
-    "coach.result.body": "寻找新对手，或与机器人对战。"
+    "coach.result.body": "寻找新对手，或与机器人对战。",
+    "board.betHint.white": "押注：把一枚白子拖到它的下一格",
+    "board.betHint.black": "押注：把一枚黑子拖到它的下一格",
+    "celebrate.win": "你赢了！",
+    "connection.lost": "连接已断开，正在重新连接…"
   },
   ja: {
     "page.support.title": "BetChess サポート",
@@ -1265,7 +1289,11 @@ const dictionaries = {
     "coach.wait.title": "{name}の番です",
     "coach.placed.body": "あなたの予想：{move}。{name}がこの手を指せば、次のターンに2手指せます。",
     "coach.opponent.body": "{name}の手を待ちます。その後あなたが指して、相手の手を予想します。",
-    "coach.result.body": "新しい相手を探すか、ボットと対戦しましょう。"
+    "coach.result.body": "新しい相手を探すか、ボットと対戦しましょう。",
+    "board.betHint.white": "予想：白の駒を次に動くマスへドラッグ",
+    "board.betHint.black": "予想：黒の駒を次に動くマスへドラッグ",
+    "celebrate.win": "勝利！",
+    "connection.lost": "接続が切れました。再接続中…"
   }
 };
 
