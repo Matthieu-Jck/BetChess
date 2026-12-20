@@ -2,8 +2,7 @@
   position: relative;
   z-index: 3;
   width: min(100%, var(--board-size));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
@@ -14,6 +13,8 @@
 }
 
 .timer-label {
+  flex: 0 1 auto;
+  max-width: 45%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -26,7 +27,7 @@
 
 #top_timer,
 #bottom_timer {
-  justify-self: end;
+  flex: none;
   font-size: clamp(1.25rem, 2vw, 1.6rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -42,12 +43,16 @@
   color: #f8fafc;
 }
 
+.timer-card[data-color="white"] .timer-label {
+  color: rgba(15, 23, 42, 0.66);
+}
+
 .timer-card[data-color="black"] .timer-label {
   color: rgba(248, 250, 252, 0.72);
 }
 
 .surrender-button {
-  justify-self: end;
+  flex: none;
   border: 1px solid rgba(205, 119, 87, 0.42);
   border-radius: 999px;
   padding: 7px 11px;
@@ -78,5 +83,59 @@
   .surrender-button {
     padding: 6px 9px;
     font-size: 0.72rem;
+  }
+}
+
+/* One-line status next to each name: bets revealed, disconnections, lost bonus. */
+.timer-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(248, 250, 252, 0.72);
+}
+
+.timer-status[data-tone="good"] {
+  color: #8fdcb4;
+}
+
+.timer-status[data-tone="bad"] {
+  color: #f3a68b;
+}
+
+.timer-status[data-tone="warn"] {
+  color: #f1cb74;
+}
+
+.timer-card[data-color="white"] .timer-status {
+  color: rgba(15, 23, 42, 0.7);
+}
+
+.timer-card[data-color="white"] .timer-status[data-tone="good"] {
+  color: #1d7a4f;
+}
+
+.timer-card[data-color="white"] .timer-status[data-tone="bad"] {
+  color: #b2452a;
+}
+
+.timer-card[data-color="white"] .timer-status[data-tone="warn"] {
+  color: #95650f;
+}
+
+.timer-card.is-running {
+  box-shadow: 0 0 0 2px rgba(241, 203, 116, 0.7), var(--shadow-md);
+}
+
+@media (max-width: 640px) {
+  .timer-card {
+    gap: 8px;
+  }
+
+  .timer-status {
+    font-size: 0.7rem;
   }
 }

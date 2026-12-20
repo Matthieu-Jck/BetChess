@@ -1,6 +1,23 @@
 import { onLanguageChange, t, translateServerMessage } from "./i18n.js";
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{2,15}$/;
+const USERNAME_KEY = "betchess-username";
+
+const readSavedUsername = () => {
+  try {
+    return window.localStorage.getItem(USERNAME_KEY);
+  } catch (_error) {
+    return null;
+  }
+};
+
+const saveUsername = (username) => {
+  try {
+    window.localStorage.setItem(USERNAME_KEY, username);
+  } catch (_error) {
+    // Without storage the player just picks their name again after a reload.
+  }
+};
 
 const initializePopup = () => {
   const popup = document.getElementById("usernamePopup");
@@ -45,6 +62,11 @@ const initializePopup = () => {
       return;
     }
 
+    enterLobby(username);
+  };
+
+  const enterLobby = (username) => {
+    saveUsername(username);
     hidePopup();
     document.dispatchEvent(new CustomEvent("usernameSet", { detail: { username } }));
   };
@@ -60,6 +82,15 @@ const initializePopup = () => {
       error.textContent = currentErrorRenderer();
     }
   });
+
+  // Returning players (or a reload mid-game) go straight back in under the same name.
+  const savedUsername = readSavedUsername();
+  if (savedUsername && USERNAME_PATTERN.test(savedUsername)) {
+    input.value = savedUsername;
+    // Wait for the other modules' load handlers, which listen for "usernameSet".
+    window.setTimeout(() => enterLobby(savedUsername), 0);
+    return;
+  }
 
   showPopup();
 };

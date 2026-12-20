@@ -66,3 +66,17 @@
     top: 2px;
     left: 2px
 }
+
+/* The opponent's last turn (both moves after a bonus turn). */
+.square-55d63.betchess-last-move::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(241, 203, 116, 0.42);
+    pointer-events: none;
+}
+
+.square-55d63 .piece-417db {
+    position: relative;
+    z-index: 1;
+}

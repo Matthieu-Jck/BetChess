@@ -1,34 +1,18 @@
+// Wires the socket connection to the board: server events in, player intents out.
 export const game = (socketClient, board) => {
-  const onGameStart = (gameData) => {
-    board.startGame(gameData);
-  };
+  socketClient.initiate({
+    onActionRejected: board.onActionRejected,
+    onConnectionLost: board.onConnectionLost,
+    onGameState: board.onGameState,
+    onSession: board.onSession
+  });
 
-  const onMoveReceived = (data) => {
-    board.onMoveReceived(data);
-  };
-
-  const onGameEnd = (result) => {
-    board.onGameEnd(result);
-  };
-
-  const onConnectionLost = () => {
-    board.onConnectionLost();
-  };
-
-  const onMoveSent = (data) => {
-    socketClient.onMoveSent(data);
-  };
-
-  const onGameResultAcknowledged = (data) => {
-    socketClient.onGameResultAcknowledged(data);
-  };
-
-  const onSurrender = (data) => {
-    socketClient.onSurrender(data);
-  };
-
-  socketClient.initiate(onGameStart, onMoveReceived, onGameEnd, onConnectionLost);
-  board.initiate(onMoveSent, onGameResultAcknowledged, onSurrender);
+  board.initiate({
+    acknowledge: (data) => socketClient.send("gameResultAcknowledged", data),
+    bet: (data) => socketClient.send("bet", data),
+    move: (data) => socketClient.send("move", data),
+    surrender: (data) => socketClient.send("surrender", data)
+  });
 };
 
 export default game;

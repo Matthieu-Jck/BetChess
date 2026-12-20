@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="/public/css/main.css" />
   <link rel="stylesheet" href="/public/css/header.css" />
   <link rel="stylesheet" href="/public/css/help.css" />
-  <link rel="stylesheet" href="/public/css/legal.css" />
   <link rel="stylesheet" href="/public/css/players.css" />
   <link rel="stylesheet" href="/public/css/timer.css" />
   <link rel="stylesheet" href="/public/css/chester.css" />
@@ -103,6 +102,7 @@
 
             <div class="timer-card timer-card--top">
               <span class="timer-label" data-i18n="timer.opponent">Opponent</span>
+              <span class="timer-status" aria-live="polite"></span>
               <div id="top_timer">20:00</div>
             </div>
 
@@ -117,6 +117,7 @@
 
             <div class="timer-card timer-card--bottom">
               <span class="timer-label" data-i18n="timer.you">You</span>
+              <span class="timer-status" aria-live="polite"></span>
               <button id="surrender-button" class="surrender-button" type="button" data-i18n="game.surrender" hidden>Surrender</button>
               <div id="bottom_timer">20:00</div>
             </div>
@@ -167,6 +168,7 @@
               <li data-i18n="rules.bonusOne">One bonus move next turn.</li>
               <li data-i18n="rules.twoMoves">You may play two legal moves in a row before betting again.</li>
               <li data-i18n="rules.noSamePiece">You cannot move the same piece twice during that bonus turn.</li>
+              <li data-i18n="rules.checkEndsBonus">If your first bonus move gives check, your turn ends there.</li>
             </ul>
           </section>
 

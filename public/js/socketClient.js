@@ -1,4 +1,3 @@
-import { setupTimers, updateTimerDisplay } from "./timer.js";
 import initBoard from "./board.js";
 import game from "./game.js";
 import {
@@ -11,24 +10,48 @@ import {
 } from "./players.js";
 import { playChallengeReceived, playChallengeSent, playNotice } from "./sound.js";
 
-export const socketClient = (userName) => {
-  let callbacks = {
-    onDisconnect: null,
-    onGameEnd: null,
-    onGameStart: null,
-    onMove: null
-  };
-  let playerColor = null;
-  const socket = io(window.location.origin);
+const TOKEN_KEY = "betchess-session-token";
+let memoryToken = null;
 
+// A random secret per browser. Presenting it again lets the server hand back
+// the same seat after a reload or a dropped connection.
+const getSessionToken = () => {
+  try {
+    const stored = window.localStorage.getItem(TOKEN_KEY);
+    if (stored) {
+      return stored;
+    }
+  } catch (_error) {
+    // Storage can be blocked; fall back to a token for this page only.
+  }
+
+  if (!memoryToken) {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    memoryToken = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  try {
+    window.localStorage.setItem(TOKEN_KEY, memoryToken);
+  } catch (_error) {
+    // See above.
+  }
+
+  return memoryToken;
+};
+
+export const socketClient = (userName) => {
+  let callbacks = {};
+  let currentGameId = null;
+  const socket = io(window.location.origin);
   const emitEvent = (event, data) => socket.emit(event, data);
 
-  const initiate = (onGameStart, onMove, onGameEnd, onDisconnect) => {
-    callbacks = { onDisconnect, onGameEnd, onGameStart, onMove };
-  };
-
   socket.on("connect", () => {
-    emitEvent("userConnected", { userName });
+    emitEvent("userConnected", { sessionToken: getSessionToken(), userName });
+  });
+
+  socket.on("sessionReady", (session) => {
+    callbacks.onSession?.(session);
   });
 
   socket.on("players", (players) => {
@@ -43,6 +66,11 @@ export const socketClient = (userName) => {
   socket.on("usernameRejected", ({ message }) => {
     socket.disconnect();
     window.dispatchEvent(new CustomEvent("usernameRejected", { detail: { message } }));
+  });
+
+  socket.on("sessionReplaced", () => {
+    socket.disconnect();
+    window.dispatchEvent(new CustomEvent("usernameRejected", { detail: { message: "BetChess was opened in another tab." } }));
   });
 
   socket.on("challengeFailed", ({ message }) => {
@@ -72,45 +100,31 @@ export const socketClient = (userName) => {
     playNotice("neutral");
   });
 
-  socket.on("gameStart", (gameData) => {
-    clearAllChallenges();
-    playerColor = gameData.white === userName ? "white" : "black";
-    setupTimers(playerColor, {
-      opponentName: playerColor === "white" ? gameData.black : gameData.white,
-      playerName: userName
-    });
-    callbacks.onGameStart?.(gameData);
-
-    if (playerColor === "white") {
-      emitEvent("startTimer", { gameId: gameData.gameId });
+  socket.on("gameState", (state) => {
+    if (state.gameId !== currentGameId) {
+      currentGameId = state.gameId;
+      clearAllChallenges();
     }
+
+    callbacks.onGameState?.(state);
   });
 
-  socket.on("move", (data) => {
-    callbacks.onMove?.(data);
-  });
-
-  socket.on("timerUpdate", (data) => {
-    const timerId = data.color === playerColor ? "bottom_timer" : "top_timer";
-    updateTimerDisplay(timerId, data.time);
-  });
-
-  socket.on("gameEnd", ({ result }) => {
-    callbacks.onGameEnd?.(result);
+  socket.on("actionRejected", (rejection) => {
+    callbacks.onActionRejected?.(rejection);
   });
 
   socket.on("disconnect", () => {
-    playerColor = null;
+    // socket.io reconnects on its own; the server keeps our seat meanwhile.
     clearAllChallenges();
-    callbacks.onDisconnect?.();
+    callbacks.onConnectionLost?.();
   });
 
   return {
     disconnect: () => socket.disconnect(),
-    initiate,
-    onGameResultAcknowledged: (data) => emitEvent("gameResultAcknowledged", data),
-    onMoveSent: (data) => emitEvent("move", data),
-    onSurrender: (data) => emitEvent("surrender", data)
+    initiate: (handlers) => {
+      callbacks = handlers;
+    },
+    send: emitEvent
   };
 };
 

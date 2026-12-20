@@ -22,85 +22,122 @@ import {
   playMoveSequence,
   playWin
 } from "./sound.js";
-import { resetTimers } from "./timer.js";
+import { resetTimers, setClock, setOpponentStatus, setPlayerStatus, setupTimers } from "./timer.js";
 import { getGameResultContent, onLanguageChange, t } from "./i18n.js";
 
+// The server owns the game. This module renders the latest `gameState` it sent,
+// checks drags locally only to give instant feedback, and sends the player's
+// intent (a move or a bet) back. Nothing here decides an outcome.
+
 const SNAPBACK = "snapback";
-const MOVE_STAGE = "move";
-const PREDICTION_STAGE = "prediction";
 const EMPTY_POSITION = {};
 const HIGHLIGHT_CLASS = "betchess-highlight";
+const LAST_MOVE_CLASS = "betchess-last-move";
 const FILES = "abcdefgh".split("");
 
-const createMovePayload = (move) => ({
-  captured: move.captured ?? null,
-  from: move.from,
-  to: move.to,
-  san: move.san,
-  promotion: move.promotion ?? null
-});
-
-const formatPrediction = (move) => t("move.format", { from: move.from, to: move.to });
+const formatMove = (move) => t("move.format", { from: move.from, to: move.to });
+const placementOf = (fen) => fen.split(" ")[0];
 
 const initBoard = (username) => {
   const state = {
-    username,
+    actions: {},
     board: null,
+    connected: true,
     engine: new Chess(),
-    gameData: null,
-    gameEnded: false,
-    isMyTurn: false,
-    activeBonusTurn: false,
-    skipPredictionThisTurn: false,
-    moveAllowance: 1,
-    predictedMove: null,
-    resultGameId: null,
+    game: null,
+    graceTimer: null,
+    pending: false,
     resultDismissHandler: null,
-    resultMessage: null,
-    queuedBonusTurn: false,
-    sendResultAcknowledgement: null,
-    sendSurrender: null,
-    sendMove: null,
-    stage: MOVE_STAGE,
-    turnMoves: []
+    resultGameId: null,
+    resultMessage: null
   };
 
-  function onDrop(source, target) {
-    if (source === target) {
-      return SNAPBACK;
-    }
+  const isActive = () => state.game?.status === "active";
+  const isMyTurn = () => isActive() && state.game.turn === state.game.you;
+  const canAct = () => isMyTurn() && state.connected && !state.pending;
+  const pieceColor = (piece) => (piece.charAt(0) === "w" ? "white" : "black");
 
-    if (state.stage === MOVE_STAGE) {
-      return handleTurnMove(source, target);
-    }
-
-    return handlePrediction(source, target);
-  }
+  // --- rendering ----------------------------------------------------------
 
   const renderBoard = ({ draggable, orientation, position }) => {
-    const config = {
-      draggable,
-      onDragStart,
-      onDrop,
-      orientation,
-      pieceTheme: "/public/images/pieces/{piece}.svg",
-      position
-    };
-
     if (state.board) {
       state.board.destroy();
     }
 
-    state.board = Chessboard("chess-board", config);
+    state.board = Chessboard("chess-board", {
+      draggable,
+      onDragStart,
+      onDrop,
+      onSnapEnd,
+      orientation,
+      pieceTheme: "/public/images/pieces/{piece}.svg",
+      position
+    });
     removeArrows();
-    updatePieceHighlights();
+    updateHighlights();
   };
 
-  const resetTurnState = () => {
-    state.turnMoves = [];
-    state.stage = MOVE_STAGE;
-    state.skipPredictionThisTurn = false;
+  const squareElement = (square) => document.querySelector(`#chess-board [data-square="${square}"]`);
+
+  const clearClass = (className) => {
+    document.querySelectorAll(`#chess-board .${className}`).forEach((element) => element.classList.remove(className));
   };
+
+  const movableSquares = () => {
+    if (!canAct()) {
+      return [];
+    }
+
+    const game = state.game;
+    const targetColor = game.stage === "move" ? game.you : game.you === "white" ? "black" : "white";
+    const squares = [];
+
+    for (const file of FILES) {
+      for (let rank = 1; rank <= 8; rank += 1) {
+        const square = `${file}${rank}`;
+        const piece = state.engine.get(square);
+        if (!piece || (piece.color === "w" ? "white" : "black") !== targetColor) {
+          continue;
+        }
+
+        if (game.stage === "move" && game.blockedSquares.includes(square)) {
+          continue;
+        }
+
+        squares.push(square);
+      }
+    }
+
+    return squares;
+  };
+
+  // The most recent turn's moves: two of them after a bonus turn.
+  const lastMoveSquares = () => {
+    const game = state.game;
+    if (!game) {
+      return [];
+    }
+
+    const moves = game.turnMoves.length > 0 ? game.turnMoves : game.lastTurn?.moves ?? [];
+    return moves.flatMap((move) => [move.from, move.to]);
+  };
+
+  const updateHighlights = () => {
+    clearClass(HIGHLIGHT_CLASS);
+    clearClass(LAST_MOVE_CLASS);
+    movableSquares().forEach((square) => squareElement(square)?.classList.add(HIGHLIGHT_CLASS));
+    lastMoveSquares().forEach((square) => squareElement(square)?.classList.add(LAST_MOVE_CLASS));
+  };
+
+  const setSurrenderVisible = (isVisible) => {
+    const button = document.getElementById("surrender-button");
+    if (button) {
+      button.hidden = !isVisible;
+      button.disabled = !isVisible;
+    }
+  };
+
+  // --- result popup -------------------------------------------------------
 
   const hideResultPopup = ({ immediate = false } = {}) => {
     const popup = document.getElementById("game-result-popup");
@@ -127,32 +164,24 @@ const initBoard = (username) => {
     }, 200);
   };
 
-  const parseResultPopupContent = (result) => {
-    return getGameResultContent(result);
-  };
-
   const showResultPopup = (result) => {
     const popup = document.getElementById("game-result-popup");
     const title = document.getElementById("game-result-title");
     const detail = document.getElementById("game-result-detail");
-
     if (!popup || !title || !detail) {
       return;
     }
 
-    const content = parseResultPopupContent(result);
+    const content = getGameResultContent(result);
     title.textContent = content.title;
     detail.textContent = content.detail;
     popup.hidden = false;
 
     if (state.resultDismissHandler) {
       popup.removeEventListener("pointerdown", state.resultDismissHandler);
-      state.resultDismissHandler = null;
     }
 
-    window.requestAnimationFrame(() => {
-      popup.classList.add("is-visible");
-    });
+    window.requestAnimationFrame(() => popup.classList.add("is-visible"));
 
     const dismissResult = () => {
       const finishedGameId = state.resultGameId;
@@ -160,8 +189,8 @@ const initBoard = (username) => {
       renderIdleBoard();
       sayWaitingForMatch();
 
-      if (finishedGameId && state.sendResultAcknowledgement) {
-        state.sendResultAcknowledgement({ gameId: finishedGameId });
+      if (finishedGameId) {
+        state.actions.acknowledge?.({ gameId: finishedGameId });
       }
     };
 
@@ -171,432 +200,321 @@ const initBoard = (username) => {
 
   const renderIdleBoard = () => {
     hideResultPopup({ immediate: true });
+    stopGraceCountdown();
     state.engine.reset();
-    state.gameData = null;
-    state.gameEnded = false;
-    state.isMyTurn = false;
-    state.activeBonusTurn = false;
-    state.queuedBonusTurn = false;
-    state.moveAllowance = 1;
-    state.skipPredictionThisTurn = false;
-    state.predictedMove = null;
+    state.game = null;
+    state.pending = false;
     state.resultGameId = null;
     state.resultMessage = null;
-    resetTurnState();
     resetTimers();
     setSurrenderVisible(false);
-    renderBoard({
-      draggable: false,
-      orientation: "white",
-      position: EMPTY_POSITION
-    });
+    renderBoard({ draggable: false, orientation: "white", position: EMPTY_POSITION });
   };
 
-  const getOpponent = () => {
-    if (!state.gameData) {
-      return null;
-    }
-
-    return state.gameData.white === state.username ? state.gameData.black : state.gameData.white;
-  };
-
-  const isPlayerPiece = (piece) => {
-    const pieceColor = piece.charAt(0) === "w" ? "white" : "black";
-    return pieceColor === state.gameData.color;
-  };
-
-  const getOpponentColor = () => {
-    if (!state.gameData) {
-      return null;
-    }
-
-    return state.gameData.color === "white" ? "black" : "white";
-  };
-
-  const getBlockedBonusSquare = () => {
-    if (!state.activeBonusTurn || state.turnMoves.length !== 1) {
-      return null;
-    }
-
-    return state.turnMoves[0].to;
-  };
-
-  const getPieceAtSquare = (square) => {
-    if (typeof state.engine.get !== "function") {
-      return null;
-    }
-
-    return state.engine.get(square);
-  };
-
-  const clearPieceHighlights = () => {
-    const boardElement = document.getElementById("chess-board");
-    if (!boardElement) {
-      return;
-    }
-
-    boardElement.querySelectorAll(`.${HIGHLIGHT_CLASS}`).forEach((squareElement) => {
-      squareElement.classList.remove(HIGHLIGHT_CLASS);
-    });
-  };
-
-  const getHighlightedSquares = () => {
-    if (!state.gameData || state.gameEnded || !state.isMyTurn) {
-      return [];
-    }
-
-    const targetColor = state.stage === MOVE_STAGE ? state.gameData.color : getOpponentColor();
-    const blockedSquare = state.stage === MOVE_STAGE ? getBlockedBonusSquare() : null;
-    const highlightedSquares = [];
-
-    for (const file of FILES) {
-      for (let rank = 1; rank <= 8; rank += 1) {
-        const square = `${file}${rank}`;
-        const piece = getPieceAtSquare(square);
-        if (!piece) {
-          continue;
-        }
-
-        const pieceColor = piece.color === "w" ? "white" : "black";
-        if (pieceColor !== targetColor || square === blockedSquare) {
-          continue;
-        }
-
-        highlightedSquares.push(square);
-      }
-    }
-
-    return highlightedSquares;
-  };
-
-  const updatePieceHighlights = () => {
-    clearPieceHighlights();
-
-    const boardElement = document.getElementById("chess-board");
-    if (!boardElement) {
-      return;
-    }
-
-    getHighlightedSquares().forEach((square) => {
-      boardElement.querySelector(`[data-square="${square}"]`)?.classList.add(HIGHLIGHT_CLASS);
-    });
-  };
-
-  const setEngineTurn = (color) => {
-    const fenParts = state.engine.fen().split(" ");
-    fenParts[1] = color === "white" ? "w" : "b";
-    // A bonus move means the previous move no longer offers an en-passant reply.
-    // chess.js rejects same-side-to-move FEN when that old en-passant square remains.
-    fenParts[3] = "-";
-    return state.engine.load(fenParts.join(" "));
-  };
-
-  const setSurrenderVisible = (isVisible) => {
-    const button = document.getElementById("surrender-button");
-    if (!button) {
-      return;
-    }
-
-    button.hidden = !isVisible;
-    button.disabled = !isVisible;
-  };
-
-  const beginPlayerTurn = ({ predictionMatched = null, skipPrediction = false } = {}) => {
-    hideResultPopup({ immediate: true });
-    state.isMyTurn = true;
-    state.gameEnded = false;
-    state.activeBonusTurn = state.queuedBonusTurn;
-    state.queuedBonusTurn = false;
-    state.moveAllowance = state.activeBonusTurn ? 2 : 1;
-    resetTurnState();
-    state.skipPredictionThisTurn = skipPrediction;
-    setSurrenderVisible(true);
-
-    if (predictionMatched === false) {
-      sayIncorrectBet();
-      playIncorrectBet();
-      updatePieceHighlights();
-      return;
-    }
-
-    if (state.activeBonusTurn) {
-      sayCorrectBet();
-      playCorrectBet();
-      updatePieceHighlights();
-      return;
-    }
-
-    sayYourTurn({ skipBet: skipPrediction });
-    updatePieceHighlights();
-  };
-
-  const freezeFinishedGame = (result) => {
+  const showFinishedGame = (game) => {
     if (state.resultMessage) {
       return;
     }
 
-    state.gameEnded = true;
-    state.isMyTurn = false;
-    setSurrenderVisible(false);
-    state.predictedMove = null;
-    state.resultGameId = state.gameData?.gameId ?? null;
+    const result = game.result.text;
+    state.resultGameId = game.gameId;
     state.resultMessage = result;
-    updatePieceHighlights();
+    setSurrenderVisible(false);
+    stopGraceCountdown();
     removeArrows();
 
-    const lowered = result.toLowerCase();
-    const resultContent = getGameResultContent(result);
-    if (lowered.includes("draw")) {
-      sayGameDraw(resultContent.line);
+    const line = getGameResultContent(result).line;
+    if (!game.result.winner) {
+      sayGameDraw(line);
       playDraw();
-      showResultPopup(result);
-      return;
-    }
-
-    if (lowered.startsWith(`${state.username.toLowerCase()} wins`)) {
-      sayYouWin(resultContent.line);
+    } else if (game.result.winner === game.you) {
+      sayYouWin(line);
       playWin();
-      showResultPopup(result);
-      return;
+    } else {
+      sayYouLose(line);
+      playLose();
     }
 
-    sayYouLose(resultContent.line);
-    playLose();
     showResultPopup(result);
   };
 
-  const buildResultMessage = () => {
-    if (state.engine.in_checkmate()) {
-      return `${state.username} wins by checkmate.`;
-    }
+  // --- status lines in the timer cards -----------------------------------
 
-    if (state.engine.in_stalemate()) {
-      return "Draw by stalemate.";
-    }
-
-    if (state.engine.in_threefold_repetition()) {
-      return "Draw by repetition.";
-    }
-
-    if (state.engine.insufficient_material()) {
-      return "Draw by insufficient material.";
-    }
-
-    if (state.engine.in_draw()) {
-      return "Draw.";
-    }
-
-    return null;
+  const stopGraceCountdown = () => {
+    window.clearInterval(state.graceTimer);
+    state.graceTimer = null;
   };
 
-  const endTurn = (result = null) => {
-    const opponent = getOpponent();
-    if (!opponent || !state.sendMove) {
-      return;
-    }
-
-    const movesData = {
-      gameId: state.gameData.gameId,
-      fen: state.engine.fen(),
-      from: state.username,
-      moves: state.turnMoves.map(createMovePayload),
-      result,
-      to: opponent
+  const startGraceCountdown = (graceMs) => {
+    stopGraceCountdown();
+    const deadline = performance.now() + graceMs;
+    const render = () => {
+      const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+      setOpponentStatus(t("status.opponentAway", { seconds }), "warn");
     };
 
-    state.sendMove(movesData);
-    state.isMyTurn = false;
-    updatePieceHighlights();
+    render();
+    state.graceTimer = window.setInterval(render, 500);
+  };
 
-    if (result) {
-      freezeFinishedGame(result);
+  const updateStatuses = () => {
+    const game = state.game;
+    const opponentColor = game.you === "white" ? "black" : "white";
+
+    stopGraceCountdown();
+    if (game.status === "active" && !game.opponentConnected && game.opponentGraceMs !== null) {
+      startGraceCountdown(game.opponentGraceMs);
+    } else if (game.status === "active" && game.turn === opponentColor && game.stage === "bet") {
+      setOpponentStatus(t("status.opponentBetting"), "neutral");
+    } else {
+      // Their bet on my turn: revealed once my moves are done, kept through their turn.
+      const reveal = [game.betReveal, game.lastTurn?.betReveal].find((item) => item?.by === opponentColor);
+      if (reveal) {
+        setOpponentStatus(
+          reveal.hit ? t("status.opponentCalled", { move: formatMove(reveal) }) : t("status.opponentMissed", { move: formatMove(reveal) }),
+          reveal.hit ? "bad" : "good"
+        );
+      } else {
+        setOpponentStatus("", "neutral");
+      }
+    }
+
+    if (!state.connected) {
+      setPlayerStatus(t("status.reconnecting"), "warn");
       return;
     }
 
-    if (state.stage === MOVE_STAGE) {
-      sayOpponentTurn();
+    if (game.status !== "active") {
+      setPlayerStatus("", "neutral");
+      return;
+    }
+
+    const myTurn = game.turn === game.you;
+    if (myTurn && game.bonusLost) {
+      setPlayerStatus(t(game.bonusLost === "check" ? "status.bonusLostCheck" : "status.bonusLostNoMove"), "warn");
+      return;
+    }
+
+    // My bet on their turn: revealed once their moves are done, kept through my turn.
+    const myReveal = [game.betReveal, myTurn ? game.lastTurn?.betReveal : null].find((item) => item?.by === game.you);
+    if (myReveal) {
+      setPlayerStatus(
+        myReveal.hit ? t("status.myBetHit") : t("status.myBetMissed", { move: formatMove(myReveal) }),
+        myReveal.hit ? "good" : "neutral"
+      );
+      return;
+    }
+
+    setPlayerStatus("", "neutral");
+  };
+
+  // --- turn phases --------------------------------------------------------
+
+  const beginMyTurn = (game, { quiet }) => {
+    removeArrows();
+    const myReveal = game.lastTurn?.betReveal?.by === game.you ? game.lastTurn.betReveal : null;
+
+    if (game.allowance === 2) {
+      sayCorrectBet();
+      if (!quiet) {
+        playCorrectBet();
+      }
+      return;
+    }
+
+    if (myReveal && !myReveal.hit) {
+      sayIncorrectBet();
+      if (!quiet) {
+        playIncorrectBet();
+      }
+      return;
+    }
+
+    sayYourTurn({ skipBet: !game.betRequired });
+  };
+
+  const updatePhase = (game, previous) => {
+    if (game.status !== "active") {
+      return;
+    }
+
+    const newTurn = !previous || previous.turnIndex !== game.turnIndex;
+
+    if (game.turn !== game.you) {
+      if (newTurn || !previous.myBet) {
+        if (game.myBet) {
+          sayPredictionPlaced();
+          drawArrow(game.myBet.from, game.myBet.to, game.you);
+        } else {
+          sayOpponentTurn();
+        }
+      }
+      return;
+    }
+
+    if (game.stage === "bet") {
+      sayBet();
+      return;
+    }
+
+    if (game.turnMoves.length > 0) {
+      sayExtraMove();
+      return;
+    }
+
+    if (newTurn) {
+      beginMyTurn(game, { quiet: !previous });
     }
   };
 
-  const validatePrediction = (source, target) => {
-    const preview = new Chess(state.engine.fen());
-    const move = preview.move({
-      from: source,
-      to: target,
-      promotion: "q"
-    });
+  // --- incoming state -----------------------------------------------------
 
-    return move ? createMovePayload(move) : null;
+  const enterGame = (game) => {
+    hideResultPopup({ immediate: true });
+    state.resultGameId = null;
+    state.resultMessage = null;
+    setupTimers(game.you, {
+      opponentName: game.you === "white" ? game.black : game.white,
+      playerName: username
+    });
+    renderBoard({ draggable: true, orientation: game.you, position: placementOf(game.fen) });
+    setSurrenderVisible(game.status === "active");
+    window.dispatchEvent(new CustomEvent("betchess:gamestart"));
+
+    if (game.moves.length === 0) {
+      playGameStart();
+    }
   };
 
-  const onDragStart = (source, piece) => {
-    if (!state.gameData || state.gameEnded || !state.isMyTurn) {
+  const onGameState = (game) => {
+    const previous = state.game?.gameId === game.gameId ? state.game : null;
+    if (!previous) {
+      enterGame(game);
+    }
+
+    state.game = game;
+    state.pending = false;
+    state.engine.load(game.fen);
+
+    if (placementOf(Chessboard.objToFen(state.board.position())) !== placementOf(game.fen)) {
+      state.board.position(placementOf(game.fen), Boolean(previous));
+    }
+
+    if (previous) {
+      const opponentMoves = game.moves.slice(previous.moves.length).filter((move) => move.color !== game.you);
+      if (opponentMoves.length > 0) {
+        removeArrows();
+        playMoveSequence(opponentMoves);
+      }
+    }
+
+    updatePhase(game, previous);
+    setClock(game.clock, game.you);
+    updateStatuses();
+    updateHighlights();
+
+    if (game.status === "finished") {
+      showFinishedGame(game);
+    }
+  };
+
+  // --- player input -------------------------------------------------------
+
+  function onDragStart(source, piece) {
+    if (!canAct()) {
       return false;
     }
 
-    if (state.stage === MOVE_STAGE) {
-      if (source === getBlockedBonusSquare()) {
-        return false;
-      }
-
-      return isPlayerPiece(piece);
+    if (state.game.stage === "move") {
+      return pieceColor(piece) === state.game.you && !state.game.blockedSquares.includes(source);
     }
 
-    return !isPlayerPiece(piece);
-  };
+    return pieceColor(piece) !== state.game.you;
+  }
 
-  const handleTurnMove = (source, target) => {
-    if (source === getBlockedBonusSquare()) {
+  function onDrop(source, target) {
+    if (source === target || !canAct()) {
       return SNAPBACK;
     }
 
-    const move = state.engine.move({
-      from: source,
-      to: target,
-      promotion: "q"
-    });
+    return state.game.stage === "move" ? sendMove(source, target) : sendBet(source, target);
+  }
 
+  // Castling, en passant and promotion change more than the dragged piece.
+  function onSnapEnd() {
+    state.board.position(placementOf(state.engine.fen()), false);
+  }
+
+  const sendMove = (from, to) => {
+    const move = state.engine.move({ from, promotion: "q", to });
     if (!move) {
       return SNAPBACK;
     }
 
-    state.turnMoves.push(move);
-    state.board.position(state.engine.fen());
+    state.pending = true;
     removeArrows();
     playMove(Boolean(move.captured));
-
-    const result = buildResultMessage();
-    if (result) {
-      endTurn(result);
-      return;
-    }
-
-    if (state.turnMoves.length < state.moveAllowance) {
-      setEngineTurn(state.gameData.color);
-      sayExtraMove();
-      updatePieceHighlights();
-      return;
-    }
-
-    if (state.skipPredictionThisTurn) {
-      endTurn();
-      return;
-    }
-
-    state.stage = PREDICTION_STAGE;
-    sayBet();
-    updatePieceHighlights();
-    return;
+    updateHighlights();
+    state.actions.move?.({ from, gameId: state.game.gameId, promotion: "q", to });
+    return undefined;
   };
 
-  const handlePrediction = (source, target) => {
-    const prediction = validatePrediction(source, target);
-    if (!prediction) {
+  const sendBet = (from, to) => {
+    // During the bet stage the position has the opponent to move.
+    const preview = new Chess(state.engine.fen());
+    if (!preview.move({ from, promotion: "q", to })) {
       return SNAPBACK;
     }
 
-    state.predictedMove = prediction;
-    drawArrow(source, target, state.gameData.color);
-    sayPredictionPlaced(formatPrediction(prediction));
+    state.pending = true;
+    drawArrow(from, to, state.game.you);
+    sayPredictionPlaced();
     playBetPlaced();
-    endTurn();
+    updateHighlights();
+    state.actions.bet?.({ from, gameId: state.game.gameId, to });
     return SNAPBACK;
   };
 
-  const startGame = (data) => {
-    hideResultPopup({ immediate: true });
-    state.engine.reset();
-    state.gameEnded = false;
-    state.gameData = {
-      ...data,
-      color: state.username === data.white ? "white" : "black"
-    };
-    state.queuedBonusTurn = false;
-    state.activeBonusTurn = false;
-    state.moveAllowance = 1;
-    state.skipPredictionThisTurn = false;
-    state.predictedMove = null;
-    state.resultGameId = null;
-    state.resultMessage = null;
-    resetTurnState();
-
-    renderBoard({
-      draggable: true,
-      orientation: state.gameData.color,
-      position: "start"
-    });
-    playGameStart();
-    setSurrenderVisible(true);
-
-    if (state.gameData.color === "white") {
-      beginPlayerTurn({ skipPrediction: true });
-      return;
-    }
-
-    state.isMyTurn = false;
-    sayOpponentTurn();
-    updatePieceHighlights();
-  };
-
-  const verifyPrediction = (opponentMoves = []) => {
-    const predictionMatched = opponentMoves.some((move) => {
-      return state.predictedMove && move.from === state.predictedMove.from && move.to === state.predictedMove.to;
-    });
-
-    state.predictedMove = null;
-    state.queuedBonusTurn = predictionMatched;
-    return predictionMatched;
-  };
-
-  const onMoveReceived = (data) => {
-    removeArrows();
-    state.board.position(data.fen);
-    state.engine.load(data.fen);
-    resetTurnState();
-    playMoveSequence(data.moves);
-
-    if (data.result) {
-      freezeFinishedGame(data.result);
-      return;
-    }
-
-    const predictionMatched = state.predictedMove ? verifyPrediction(data.moves) : null;
-    beginPlayerTurn({ predictionMatched });
-  };
-
-  const onGameEnd = (result) => {
-    if (!state.gameData) {
-      return;
-    }
-
-    freezeFinishedGame(result);
-  };
-
   const surrenderGame = () => {
-    if (!state.gameData || state.gameEnded || !state.sendSurrender) {
+    if (!isActive()) {
       return;
     }
 
     setSurrenderVisible(false);
-    state.gameEnded = true;
-    state.isMyTurn = false;
-    updatePieceHighlights();
-    state.sendSurrender({ gameId: state.gameData.gameId });
+    state.actions.surrender?.({ gameId: state.game.gameId });
+  };
+
+  // --- connection ---------------------------------------------------------
+
+  const onActionRejected = () => {
+    // The server follows a rejection with the true state, which re-renders the board.
+    state.pending = false;
   };
 
   const onConnectionLost = () => {
-    renderIdleBoard();
-    sayWaitingForMatch();
+    state.connected = false;
+    if (state.game) {
+      updateStatuses();
+      updateHighlights();
+    }
   };
 
-  const initiate = (onMoveSent, onResultAcknowledged, onSurrender) => {
-    state.sendMove = onMoveSent;
-    state.sendResultAcknowledgement = onResultAcknowledged;
-    state.sendSurrender = onSurrender;
+  const onSession = ({ gameId }) => {
+    state.connected = true;
+    // The server no longer has our game (it restarted, or we were away too long).
+    if (state.game && state.game.gameId !== gameId) {
+      renderIdleBoard();
+      sayWaitingForMatch();
+    }
+  };
+
+  const initiate = (actions) => {
+    state.actions = actions;
     const surrenderButton = document.getElementById("surrender-button");
     if (surrenderButton) {
       surrenderButton.onclick = surrenderGame;
     }
+
     renderIdleBoard();
     sayWaitingForMatch();
   };
@@ -605,7 +523,13 @@ const initBoard = (username) => {
     if (state.resultMessage) {
       showResultPopup(state.resultMessage);
     }
+
+    if (state.game) {
+      updateStatuses();
+    }
   });
+
+  // --- bet arrow ----------------------------------------------------------
 
   function drawArrow(from, to, perspectiveColor) {
     const fromPos = notationToPosition(from, perspectiveColor);
@@ -643,57 +567,25 @@ const initBoard = (username) => {
     const rightX = baseX - perpX * (headWidth / 2);
     const rightY = baseY - perpY * (headWidth / 2);
 
-    const shadowLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    shadowLine.setAttribute("x1", startX);
-    shadowLine.setAttribute("y1", startY);
-    shadowLine.setAttribute("x2", endX);
-    shadowLine.setAttribute("y2", endY);
-    shadowLine.setAttribute("stroke", "rgba(11, 14, 20, 0.46)");
-    shadowLine.setAttribute("stroke-width", "3.6");
-    shadowLine.setAttribute("stroke-linecap", "round");
+    const element = (name, attributes) => {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+      Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+      return node;
+    };
 
-    const trail = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    trail.setAttribute("x1", startX);
-    trail.setAttribute("y1", startY);
-    trail.setAttribute("x2", endX);
-    trail.setAttribute("y2", endY);
-    trail.setAttribute("stroke", "#f1cb74");
-    trail.setAttribute("stroke-width", "2.15");
-    trail.setAttribute("stroke-linecap", "round");
+    const line = (stroke, width) =>
+      element("line", { stroke, "stroke-linecap": "round", "stroke-width": width, x1: startX, x2: endX, y1: startY, y2: endY });
+    const head = (fill) => element("polygon", { fill, points: `${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}` });
 
-    const arrowShadow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-    arrowShadow.setAttribute("points", `${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}`);
-    arrowShadow.setAttribute("fill", "rgba(11, 14, 20, 0.46)");
-
-    const arrowHead = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-    arrowHead.setAttribute("points", `${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}`);
-    arrowHead.setAttribute("fill", "#f1cb74");
-
-    const startDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    startDot.setAttribute("cx", fromPos.x);
-    startDot.setAttribute("cy", fromPos.y);
-    startDot.setAttribute("r", "1.45");
-    startDot.setAttribute("fill", "#f4f0e6");
-    startDot.setAttribute("stroke", "#f1cb74");
-    startDot.setAttribute("stroke-width", "0.5");
-
-    const targetRingShadow = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    targetRingShadow.setAttribute("cx", toPos.x);
-    targetRingShadow.setAttribute("cy", toPos.y);
-    targetRingShadow.setAttribute("r", ringRadius + 0.35);
-    targetRingShadow.setAttribute("fill", "none");
-    targetRingShadow.setAttribute("stroke", "rgba(11, 14, 20, 0.42)");
-    targetRingShadow.setAttribute("stroke-width", "2.6");
-
-    const targetRing = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    targetRing.setAttribute("cx", toPos.x);
-    targetRing.setAttribute("cy", toPos.y);
-    targetRing.setAttribute("r", ringRadius);
-    targetRing.setAttribute("fill", "rgba(241, 203, 116, 0.16)");
-    targetRing.setAttribute("stroke", "#f1cb74");
-    targetRing.setAttribute("stroke-width", "0.85");
-
-    svg.append(shadowLine, targetRingShadow, trail, arrowShadow, arrowHead, startDot, targetRing);
+    svg.append(
+      line("rgba(11, 14, 20, 0.46)", "3.6"),
+      element("circle", { cx: toPos.x, cy: toPos.y, fill: "none", r: ringRadius + 0.35, stroke: "rgba(11, 14, 20, 0.42)", "stroke-width": "2.6" }),
+      line("#f1cb74", "2.15"),
+      head("rgba(11, 14, 20, 0.46)"),
+      head("#f1cb74"),
+      element("circle", { cx: fromPos.x, cy: fromPos.y, fill: "#f4f0e6", r: "1.45", stroke: "#f1cb74", "stroke-width": "0.5" }),
+      element("circle", { cx: toPos.x, cy: toPos.y, fill: "rgba(241, 203, 116, 0.16)", r: ringRadius, stroke: "#f1cb74", "stroke-width": "0.85" })
+    );
   }
 
   function notationToPosition(notation, color) {
@@ -707,27 +599,19 @@ const initBoard = (username) => {
       rank -= 1;
     }
 
-    return {
-      x: file * 12.5 + 6.25,
-      y: rank * 12.5 + 6.25
-    };
+    return { x: file * 12.5 + 6.25, y: rank * 12.5 + 6.25 };
   }
 
   function removeArrows() {
-    const svg = document.querySelector(".chessboard-svg-overlay");
-    if (!svg) {
-      return;
-    }
-
-    svg.replaceChildren();
+    document.querySelector(".chessboard-svg-overlay")?.replaceChildren();
   }
 
   return {
     initiate,
+    onActionRejected,
     onConnectionLost,
-    onGameEnd,
-    onMoveReceived,
-    startGame
+    onGameState,
+    onSession
   };
 };
 

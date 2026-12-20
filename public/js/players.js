@@ -152,8 +152,9 @@ const renderPlayers = () => {
       playerName.textContent = player.username;
 
       const playerStatus = document.createElement("span");
-      playerStatus.className = `player-item__status ${player.inGame ? "player-item__status--busy" : "player-item__status--available"}`;
-      playerStatus.textContent = player.inGame ? t("players.inGame") : t("players.available");
+      const away = player.connected === false;
+      playerStatus.className = `player-item__status ${away || player.inGame ? "player-item__status--busy" : "player-item__status--available"}`;
+      playerStatus.textContent = away ? t("players.away") : player.inGame ? t("players.inGame") : t("players.available");
 
       identity.append(playerName, playerStatus);
       item.append(identity, createInviteButton(player, meIsBusy));

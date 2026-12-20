@@ -1,328 +1,396 @@
+import { randomUUID } from "node:crypto";
 import { Server } from "socket.io";
-import { v4 as uuidv4 } from "uuid";
-import { clearPlayerTimers, startTimer, switchTimer } from "./timerServer.js";
+import { BetChessGame, RuleError } from "./betchessGame.js";
 
-let socketIO = null;
+const USERNAME_PATTERN = /^[A-Za-z0-9_]{2,15}$/;
+const TOKEN_PATTERN = /^[A-Za-z0-9-]{16,100}$/;
 
-const playersByUsername = new Map();
-const socketToUsername = new Map();
-const gamesById = new Map();
-const invitationsById = new Map();
-
-const isParticipant = (game, username) => game.white === username || game.black === username;
-
-const getGameByUsername = (username, predicate = () => true) => {
-  return Array.from(gamesById.values()).find((game) => isParticipant(game, username) && predicate(game));
+const numberFromEnv = (name, fallback) => {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
 };
 
-const getActiveGameByUsername = (username) => getGameByUsername(username, (game) => game.status === "active");
-
-const getFinishedGameByUsername = (username) => getGameByUsername(username, (game) => game.status === "finished");
-
-const isPlayerBusy = (username) => {
-  return Boolean(getGameByUsername(username));
+const settings = {
+  incrementMs: numberFromEnv("CLOCK_INCREMENT_SECONDS", 0) * 1000,
+  initialMs: numberFromEnv("CLOCK_MINUTES", 20) * 60 * 1000,
+  reconnectGraceMs: numberFromEnv("RECONNECT_GRACE_SECONDS", 60) * 1000
 };
+
+let io = null;
+
+// username -> { username, token, socketId, connected, graceTimer, graceDeadline }
+const players = new Map();
+// gameId -> { game, flagTimer, acknowledged: Set<username> }
+const games = new Map();
+const invitations = new Map();
+
+const log = (...args) => console.log(new Date().toISOString(), ...args);
+
+const socketOf = (username) => {
+  const player = players.get(username);
+  return player?.socketId ? io.sockets.sockets.get(player.socketId) : null;
+};
+
+const notify = (username, event, payload) => socketOf(username)?.emit(event, payload);
+
+const findEntry = (username, predicate) => {
+  for (const entry of games.values()) {
+    if (entry.game.colorOf(username) && predicate(entry)) {
+      return entry;
+    }
+  }
+
+  return null;
+};
+
+const activeEntryOf = (username) => findEntry(username, ({ game }) => game.status === "active");
+
+// The game a player still has on screen: active, or finished and not yet dismissed.
+const currentEntryOf = (username) =>
+  findEntry(username, ({ acknowledged, game }) => game.status === "active" || !acknowledged.has(username));
+
+const isBusy = (username) => Boolean(currentEntryOf(username));
 
 const listPlayers = () =>
-  Array.from(playersByUsername.values()).map(({ socketId, username }) => ({
-    inGame: isPlayerBusy(username),
-    socketId,
+  Array.from(players.values()).map(({ connected, username }) => ({
+    connected,
+    inGame: isBusy(username),
     username
   }));
 
-const getSocketByUsername = (username) => {
-  const player = playersByUsername.get(username);
-  return player ? socketIO.sockets.sockets.get(player.socketId) : null;
+const broadcastPlayers = () => io.emit("players", listPlayers());
+
+// --- games ------------------------------------------------------------------
+
+const sendState = (entry) => {
+  const { game } = entry;
+  const now = Date.now();
+
+  for (const color of ["w", "b"]) {
+    const username = game.players[color];
+    const opponent = players.get(game.opponentOf(username));
+    notify(username, "gameState", {
+      ...game.toState(color, now),
+      opponentConnected: Boolean(opponent?.connected),
+      opponentGraceMs: opponent && !opponent.connected && opponent.graceDeadline ? Math.max(0, opponent.graceDeadline - now) : null
+    });
+  }
 };
 
-const getGameById = (gameId) => gamesById.get(gameId);
+const armFlagTimer = (entry) => {
+  clearTimeout(entry.flagTimer);
+  entry.flagTimer = null;
 
-const broadcastPlayers = () => {
-  socketIO.emit("players", listPlayers());
+  const msLeft = entry.game.msUntilFlag();
+  if (msLeft === null) {
+    return;
+  }
+
+  entry.flagTimer = setTimeout(() => {
+    if (entry.game.checkTimeout()) {
+      afterGameChange(entry);
+      return;
+    }
+
+    armFlagTimer(entry);
+  }, msLeft + 25);
+  entry.flagTimer.unref?.();
 };
 
-const notifyPlayer = (username, event, payload) => {
-  getSocketByUsername(username)?.emit(event, payload);
+const removeGame = (entry) => {
+  clearTimeout(entry.flagTimer);
+  games.delete(entry.game.id);
 };
 
-const findExistingInvitation = (from, to) => {
-  return Array.from(invitationsById.values()).find((invite) => invite.from === from && invite.to === to);
+const removeGameIfDone = (entry) => {
+  const { acknowledged, game } = entry;
+  if (game.status !== "finished") {
+    return;
+  }
+
+  const done = Object.values(game.players).every((username) => acknowledged.has(username) || !players.has(username));
+  if (done) {
+    removeGame(entry);
+  }
 };
+
+const afterGameChange = (entry) => {
+  const { game } = entry;
+
+  if (game.status === "finished") {
+    clearTimeout(entry.flagTimer);
+    entry.flagTimer = null;
+    if (!entry.loggedResult) {
+      entry.loggedResult = true;
+      log(`game ${game.id} finished: ${game.result.text}`);
+      broadcastPlayers();
+    }
+  } else {
+    armFlagTimer(entry);
+  }
+
+  sendState(entry);
+};
+
+const startGame = (white, black) => {
+  const game = new BetChessGame({
+    black,
+    id: randomUUID(),
+    incrementMs: settings.incrementMs,
+    initialMs: settings.initialMs,
+    white
+  });
+  const entry = { acknowledged: new Set(), flagTimer: null, game };
+  games.set(game.id, entry);
+  log(`game ${game.id} started: ${white} (white) vs ${black} (black)`);
+  afterGameChange(entry);
+};
+
+// --- invitations ----------------------------------------------------------------
 
 const cancelInvitation = (invitationId, message) => {
-  const invite = invitationsById.get(invitationId);
+  const invite = invitations.get(invitationId);
   if (!invite) {
     return;
   }
 
-  invitationsById.delete(invitationId);
-  notifyPlayer(invite.from, "challengeCancelled", { invitationId, message });
-  notifyPlayer(invite.to, "challengeCancelled", { invitationId, message });
+  invitations.delete(invitationId);
+  notify(invite.from, "challengeCancelled", { invitationId, message });
+  notify(invite.to, "challengeCancelled", { invitationId, message });
 };
 
-const cancelInvitationsForPlayer = (username, message, excludedInvitationId = null) => {
-  Array.from(invitationsById.values())
-    .filter((invite) => (invite.from === username || invite.to === username) && invite.invitationId !== excludedInvitationId)
-    .forEach((invite) => cancelInvitation(invite.invitationId, message));
-};
-
-const acknowledgeFinishedGame = (game, username) => {
-  if (!game || game.status !== "finished" || !isParticipant(game, username)) {
-    return false;
+const cancelInvitationsFor = (username, message, exceptId = null) => {
+  for (const invite of Array.from(invitations.values())) {
+    if ((invite.from === username || invite.to === username) && invite.invitationId !== exceptId) {
+      cancelInvitation(invite.invitationId, message);
+    }
   }
-
-  game.acknowledgedUsers ??= new Set();
-  const previousSize = game.acknowledgedUsers.size;
-  game.acknowledgedUsers.add(username);
-  return game.acknowledgedUsers.size !== previousSize;
 };
 
-const shouldRemoveFinishedGame = (game) => {
-  if (!game || game.status !== "finished") {
-    return false;
-  }
+// --- players ----------------------------------------------------------------
 
-  return [game.white, game.black].every(
-    (username) => !playersByUsername.has(username) || game.acknowledgedUsers?.has(username)
-  );
-};
-
-const removeGame = (gameId) => {
-  clearPlayerTimers(gameId);
-  gamesById.delete(gameId);
-  broadcastPlayers();
-};
-
-const finishGame = (game, result) => {
-  if (!game || game.status === "finished") {
+const removePlayer = (username) => {
+  const player = players.get(username);
+  if (!player) {
     return;
   }
 
-  clearPlayerTimers(game.gameId);
-  game.status = "finished";
-  game.result = result;
-  game.acknowledgedUsers = new Set();
+  clearTimeout(player.graceTimer);
+  cancelInvitationsFor(username, `${username} left the lobby.`);
+  players.delete(username);
 
-  [game.white, game.black].forEach((username) => {
-    notifyPlayer(username, "gameEnd", { gameId: game.gameId, result });
-  });
+  const entry = findEntry(username, ({ game }) => game.status === "finished");
+  if (entry) {
+    entry.acknowledged.add(username);
+    removeGameIfDone(entry);
+  }
 
   broadcastPlayers();
 };
 
-const onUserConnected = (socket) => ({ userName }) => {
-  const trimmedUsername = userName?.trim();
-  if (!trimmedUsername) {
+const onUserConnected = (socket) => ({ sessionToken, userName } = {}) => {
+  const username = String(userName ?? "").trim();
+  if (!USERNAME_PATTERN.test(username) || !TOKEN_PATTERN.test(String(sessionToken ?? ""))) {
     socket.emit("usernameRejected", { message: "Please choose a valid username." });
     return;
   }
 
-  const existingPlayer = playersByUsername.get(trimmedUsername);
-  if (existingPlayer && existingPlayer.socketId !== socket.id) {
+  if (socket.data.username && socket.data.username !== username) {
+    return;
+  }
+
+  const existing = players.get(username);
+  if (existing && existing.token !== sessionToken) {
     socket.emit("usernameRejected", { message: "That username is already in use." });
     return;
   }
 
-  socket.data.username = trimmedUsername;
-  playersByUsername.set(trimmedUsername, { socketId: socket.id, username: trimmedUsername });
-  socketToUsername.set(socket.id, trimmedUsername);
+  if (existing) {
+    // Same browser coming back (reload, network switch, second tab): take over the seat.
+    clearTimeout(existing.graceTimer);
+    existing.graceTimer = null;
+    existing.graceDeadline = null;
+
+    const previousSocket = existing.socketId && existing.socketId !== socket.id ? io.sockets.sockets.get(existing.socketId) : null;
+    existing.socketId = socket.id;
+    existing.connected = true;
+    if (previousSocket) {
+      previousSocket.data.username = null;
+      previousSocket.emit("sessionReplaced");
+      previousSocket.disconnect(true);
+    }
+  } else {
+    players.set(username, { connected: true, graceDeadline: null, graceTimer: null, socketId: socket.id, token: sessionToken, username });
+  }
+
+  socket.data.username = username;
+  const entry = currentEntryOf(username);
+  socket.emit("sessionReady", { gameId: entry?.game.id ?? null, username });
+
+  if (entry) {
+    sendState(entry);
+  }
+
   broadcastPlayers();
 };
 
 const onDisconnect = (socket) => () => {
-  const username = socketToUsername.get(socket.id);
-  if (!username) {
+  const username = socket.data.username;
+  const player = username ? players.get(username) : null;
+  if (!player || player.socketId !== socket.id) {
     return;
   }
 
-  cancelInvitationsForPlayer(username, `${username} left the lobby.`);
+  const entry = activeEntryOf(username);
+  if (!entry || settings.reconnectGraceMs === 0) {
+    if (entry) {
+      entry.game.abandon(entry.game.colorOf(username));
+      afterGameChange(entry);
+    }
 
-  const activeGame = getActiveGameByUsername(username);
-  if (activeGame) {
-    const opponent = activeGame.white === username ? activeGame.black : activeGame.white;
-    finishGame(activeGame, `${opponent} wins because ${username} disconnected.`);
-  }
-
-  const finishedGame = getFinishedGameByUsername(username);
-  const acknowledged = acknowledgeFinishedGame(finishedGame, username);
-
-  playersByUsername.delete(username);
-  socketToUsername.delete(socket.id);
-
-  if (finishedGame && shouldRemoveFinishedGame(finishedGame)) {
-    removeGame(finishedGame.gameId);
+    removePlayer(username);
     return;
   }
 
-  if (acknowledged || activeGame) {
-    broadcastPlayers();
-    return;
-  }
+  // Hold the seat: the clock keeps running, and the game is lost only if they do not return.
+  player.connected = false;
+  player.socketId = null;
+  player.graceDeadline = Date.now() + settings.reconnectGraceMs;
+  player.graceTimer = setTimeout(() => {
+    const stillActive = activeEntryOf(username);
+    if (stillActive) {
+      stillActive.game.abandon(stillActive.game.colorOf(username));
+      afterGameChange(stillActive);
+    }
 
+    removePlayer(username);
+  }, settings.reconnectGraceMs);
+  player.graceTimer.unref?.();
+
+  cancelInvitationsFor(username, `${username} left the lobby.`);
+  sendState(entry);
   broadcastPlayers();
 };
 
-const onChallenge = ({ from, to }) => {
-  const challenger = playersByUsername.get(from);
-  const challengee = playersByUsername.get(to);
-
-  if (!challenger || !challengee) {
+const onChallenge = (socket) => ({ to } = {}) => {
+  const from = socket.data.username;
+  if (!from || typeof to !== "string" || !players.get(to)?.connected) {
     return;
   }
 
   if (from === to) {
-    notifyPlayer(from, "challengeFailed", { message: "You cannot challenge yourself." });
+    socket.emit("challengeFailed", { message: "You cannot challenge yourself." });
     return;
   }
 
-  if (isPlayerBusy(from) || isPlayerBusy(to)) {
-    notifyPlayer(from, "challengeFailed", { message: "One of those players is already in a game." });
+  if (isBusy(from) || isBusy(to)) {
+    socket.emit("challengeFailed", { message: "One of those players is already in a game." });
     return;
   }
 
-  if (findExistingInvitation(from, to)) {
-    notifyPlayer(from, "challengeFailed", { message: `You already invited ${to}.` });
+  const alreadyInvited = Array.from(invitations.values()).some((invite) => invite.from === from && invite.to === to);
+  if (alreadyInvited) {
+    socket.emit("challengeFailed", { message: `You already invited ${to}.` });
     return;
   }
 
-  const invite = {
-    from,
-    invitationId: uuidv4(),
-    to
-  };
-
-  invitationsById.set(invite.invitationId, invite);
-  notifyPlayer(to, "challengeReceived", invite);
-  notifyPlayer(from, "challengeSent", invite);
+  const invite = { from, invitationId: randomUUID(), to };
+  invitations.set(invite.invitationId, invite);
+  notify(to, "challengeReceived", invite);
+  notify(from, "challengeSent", invite);
 };
 
-const onChallengeResponse = (socket) => ({ accept, invitationId }) => {
-  const invite = invitationsById.get(invitationId);
+const onChallengeResponse = (socket) => ({ accept, invitationId } = {}) => {
+  const invite = invitations.get(invitationId);
   if (!invite || socket.data.username !== invite.to) {
     return;
   }
 
-  invitationsById.delete(invitationId);
+  invitations.delete(invitationId);
 
   if (!accept) {
-    notifyPlayer(invite.from, "challengeDeclined", {
-      invitationId,
-      message: `${invite.to} declined your invitation.`
-    });
+    notify(invite.from, "challengeDeclined", { invitationId, message: `${invite.to} declined your invitation.` });
     return;
   }
 
-  if (isPlayerBusy(invite.from) || isPlayerBusy(invite.to)) {
-    notifyPlayer(invite.from, "challengeCancelled", {
-      invitationId,
-      message: "That invitation expired because one player is already busy."
-    });
-    notifyPlayer(invite.to, "challengeCancelled", {
-      invitationId,
-      message: "That invitation expired because one player is already busy."
-    });
+  if (isBusy(invite.from) || isBusy(invite.to) || !players.get(invite.from)?.connected) {
+    const message = "That invitation expired because one player is already busy.";
+    notify(invite.from, "challengeCancelled", { invitationId, message });
+    notify(invite.to, "challengeCancelled", { invitationId, message });
     return;
   }
 
-  const game = {
-    gameId: uuidv4(),
-    status: "active",
-    white: invite.from,
-    black: invite.to
-  };
-
-  gamesById.set(game.gameId, game);
-  cancelInvitationsForPlayer(invite.from, `${invite.from} is now in a match.`, invitationId);
-  cancelInvitationsForPlayer(invite.to, `${invite.to} is now in a match.`, invitationId);
-  notifyPlayer(invite.from, "gameStart", game);
-  notifyPlayer(invite.to, "gameStart", game);
+  cancelInvitationsFor(invite.from, `${invite.from} is now in a match.`, invitationId);
+  cancelInvitationsFor(invite.to, `${invite.to} is now in a match.`, invitationId);
+  startGame(invite.from, invite.to);
   broadcastPlayers();
 };
 
-const onMove = (data) => {
-  const game = getGameById(data.gameId);
-  if (!game || game.status !== "active") {
-    return;
-  }
-
-  notifyPlayer(data.to, "move", data);
-
-  if (data.result) {
-    finishGame(game, data.result);
-    return;
-  }
-
-  switchTimer(
-    game.gameId,
-    getSocketByUsername(game.white),
-    getSocketByUsername(game.black),
-    (result) => finishGame(game, result)
-  );
-};
-
-const onStartTimer = ({ gameId }) => {
-  const game = getGameById(gameId);
-  if (!game || game.status !== "active") {
-    return;
-  }
-
-  startTimer(
-    game.gameId,
-    getSocketByUsername(game.white),
-    getSocketByUsername(game.black),
-    (result) => finishGame(game, result)
-  );
-};
-
-const onSurrender = (socket) => ({ gameId }) => {
+// Runs one player action against their game, then sends both players the result.
+const gameAction = (socket, action) => ({ gameId, ...payload } = {}) => {
   const username = socket.data.username;
-  const game = getGameById(gameId);
-  if (!username || !game || game.status !== "active" || !isParticipant(game, username)) {
+  const entry = games.get(gameId);
+  const color = entry?.game.colorOf(username);
+  if (!color) {
     return;
   }
 
-  const opponent = game.white === username ? game.black : game.white;
-  finishGame(game, `${opponent} wins because ${username} surrendered.`);
+  try {
+    action(entry.game, color, payload, Date.now());
+  } catch (error) {
+    if (!(error instanceof RuleError)) {
+      throw error;
+    }
+
+    socket.emit("actionRejected", { gameId, reason: error.code });
+  }
+
+  afterGameChange(entry);
 };
 
-const onGameResultAcknowledged = (socket) => ({ gameId }) => {
+const onGameResultAcknowledged = (socket) => ({ gameId } = {}) => {
   const username = socket.data.username;
-  if (!username || !gameId) {
+  const entry = games.get(gameId);
+  if (!entry || entry.game.status !== "finished" || !entry.game.colorOf(username)) {
     return;
   }
 
-  const game = getGameById(gameId);
-  if (!game || game.status !== "finished") {
-    return;
-  }
-
-  const acknowledged = acknowledgeFinishedGame(game, username);
-  if (!acknowledged) {
-    return;
-  }
-
-  if (shouldRemoveFinishedGame(game)) {
-    removeGame(game.gameId);
-    return;
-  }
-
+  entry.acknowledged.add(username);
+  removeGameIfDone(entry);
   broadcastPlayers();
+};
+
+// A bad payload must never take the whole server (and every game on it) down.
+const guarded = (event, handler) => (...args) => {
+  try {
+    handler(...args);
+  } catch (error) {
+    log(`error handling "${event}":`, error);
+  }
 };
 
 const onConnect = (socket) => {
-  socket.on("challenge", onChallenge);
-  socket.on("challengeResponse", onChallengeResponse(socket));
-  socket.on("disconnect", onDisconnect(socket));
-  socket.on("gameResultAcknowledged", onGameResultAcknowledged(socket));
-  socket.on("move", onMove);
-  socket.on("startTimer", onStartTimer);
-  socket.on("surrender", onSurrender(socket));
-  socket.on("userConnected", onUserConnected(socket));
+  const handlers = {
+    bet: gameAction(socket, (game, color, { from, to }, now) => game.placeBet(color, { from, to }, now)),
+    challenge: onChallenge(socket),
+    challengeResponse: onChallengeResponse(socket),
+    disconnect: onDisconnect(socket),
+    gameResultAcknowledged: onGameResultAcknowledged(socket),
+    move: gameAction(socket, (game, color, { from, promotion, to }, now) => game.move(color, { from, promotion, to }, now)),
+    surrender: gameAction(socket, (game, color, _payload, now) => game.resign(color, now)),
+    userConnected: onUserConnected(socket)
+  };
+
+  for (const [event, handler] of Object.entries(handlers)) {
+    socket.on(event, guarded(event, handler));
+  }
 };
 
 const socketServer = (server) => {
-  socketIO = new Server(server);
-  socketIO.on("connection", onConnect);
+  io = new Server(server);
+  io.on("connection", onConnect);
+  return io;
 };
 
+export { settings };
 export default socketServer;

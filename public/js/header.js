@@ -200,6 +200,16 @@ const initializeHeaderMenus = () => {
     }, 1800);
   });
 
+  // A game needs the board: close the lobby drawer (and cancel its auto-open) on phones.
+  window.addEventListener("betchess:gamestart", () => {
+    if (mobileLobbyTimer) {
+      window.clearTimeout(mobileLobbyTimer);
+      mobileLobbyTimer = null;
+    }
+
+    closeMenus();
+  });
+
   menus.forEach((menu) => {
     if (!menu.persistentQuery) {
       closeMenu(menu);
