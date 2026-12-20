@@ -4,19 +4,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#13161d" />
-  <link rel="icon" type="image/png" href="/public/images/icons/betchess-logo.png" />
+  <meta name="theme-color" content="#0e2b22" />
+  <link rel="icon" type="image/svg+xml" href="/public/images/icons/betchess-logo.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/public/images/icons/betchess-favicon.png" />
+  <link rel="apple-touch-icon" href="/public/images/icons/betchess-touch.png" />
   <title>BetChess</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Young+Serif&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/public/css/chessboard.css" />
   <link rel="stylesheet" href="/public/css/main.css" />
   <link rel="stylesheet" href="/public/css/header.css" />
   <link rel="stylesheet" href="/public/css/help.css" />
   <link rel="stylesheet" href="/public/css/players.css" />
   <link rel="stylesheet" href="/public/css/timer.css" />
-  <link rel="stylesheet" href="/public/css/chester.css" />
+  <link rel="stylesheet" href="/public/css/coach.css" />
   <link rel="stylesheet" href="/public/css/popup.css" />
 </head>
 
@@ -24,7 +26,7 @@
   <div class="app-shell">
     <header class="game-header">
       <div class="brand-block">
-        <img class="game-icon" src="/public/images/icons/betchess-logo.png" alt="BetChess logo" />
+        <img class="game-icon" src="/public/images/icons/betchess-logo.svg" alt="BetChess logo" />
         <div class="brand-copy">
           <p class="brand-kicker" data-i18n="brand.kicker">No money involved. Just chess with a twist.</p>
           <h1 class="game-title">BetChess</h1>
@@ -142,32 +144,17 @@
               <div id="bottom_timer">20:00</div>
             </div>
 
-            <div id="phase-track-shell" class="phase-track-shell" aria-hidden="true">
-              <div id="phase-track" class="phase-track">
-                <div id="phase-opponent" class="phase-card">
-                  <span class="phase-card__eyebrow">1</span>
-                  <strong data-i18n="phase.opponent">Opponent's turn</strong>
-                </div>
-                <div id="phase-move" class="phase-card">
-                  <span class="phase-card__eyebrow">2</span>
-                  <strong data-i18n="phase.move">Your move</strong>
-                </div>
-                <div id="phase-second" class="phase-card is-hidden" aria-hidden="true">
-                  <span class="phase-card__eyebrow">3</span>
-                  <strong data-i18n="phase.second">Your second move</strong>
-                </div>
-                <div id="phase-bet" class="phase-card">
-                  <span class="phase-card__eyebrow">3</span>
-                  <strong data-i18n="phase.bet">Your bet</strong>
-                </div>
-              </div>
-            </div>
-          </div>
+            <section id="coach" class="coach" aria-live="polite" aria-atomic="true" hidden>
+              <ol id="coach-steps" class="coach__steps"></ol>
+              <h2 id="coach-title" class="coach__title"></h2>
+              <p id="coach-body" class="coach__body"></p>
+            </section>
 
-          <section id="move-list" class="move-list" aria-labelledby="move-list-title" hidden>
-            <h2 id="move-list-title" class="move-list__title" data-i18n="moves.title">Moves</h2>
-            <ol id="move-list-rows" class="move-list__rows"></ol>
-          </section>
+            <section id="move-list" class="move-list" aria-labelledby="move-list-title" hidden>
+              <h2 id="move-list-title" class="move-list__title" data-i18n="moves.title">Moves</h2>
+              <ol id="move-list-rows" class="move-list__rows"></ol>
+            </section>
+          </div>
         </div>
       </section>
 

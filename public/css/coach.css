@@ -1,0 +1,138 @@
+.coach {
+  --mode-color: rgba(243, 236, 217, 0.2);
+  --mode-ink: var(--ink);
+  position: relative;
+  z-index: 3;
+  width: min(100%, var(--board-size));
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.coach[hidden] {
+  display: none;
+}
+
+.coach[data-mode="move"] {
+  --mode-color: var(--mint);
+  --mode-ink: var(--felt-ink);
+}
+
+.coach[data-mode="bet"] {
+  --mode-color: var(--gold);
+  --mode-ink: var(--gold-ink);
+  border-color: rgba(201, 164, 76, 0.45);
+}
+
+.coach__steps {
+  list-style: none;
+  margin: 0 0 2px;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.coach__steps[hidden] {
+  display: none;
+}
+
+.coach__step {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.coach__step.is-done {
+  color: var(--ink);
+}
+
+.coach__step.is-current {
+  border-color: var(--mode-color);
+  background: var(--mode-color);
+  color: var(--mode-ink);
+}
+
+.coach__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.coach__body {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.coach.is-changing .coach__title,
+.coach.is-changing .coach__body {
+  animation: coach-in 0.28s ease-out;
+}
+
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+#chess-display {
+  transition: box-shadow 0.3s ease;
+}
+
+body[data-coach="move"] #chess-display {
+  box-shadow: 0 0 0 4px var(--mint), var(--shadow-lg);
+}
+
+body[data-coach="bet"] #chess-display {
+  box-shadow: 0 0 0 4px var(--gold), var(--shadow-lg);
+}
+
+body[data-coach="wait"] #chess-display,
+body[data-coach="done"] #chess-display {
+  box-shadow: 0 0 0 4px rgba(243, 236, 217, 0.16), var(--shadow-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach.is-changing .coach__title,
+  .coach.is-changing .coach__body {
+    animation: none;
+  }
+}
+
+@media (max-width: 999px), (max-height: 599px) {
+  .coach {
+    padding: 10px 12px;
+    gap: 4px;
+  }
+
+  .coach__steps {
+    display: none;
+  }
+
+  .coach__title {
+    font-size: 1.05rem;
+  }
+
+  .coach__body {
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+}

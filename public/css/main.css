@@ -1,16 +1,19 @@
 :root {
-  --bg: #171922;
-  --bg-deep: #101219;
-  --panel: rgba(34, 36, 46, 0.84);
-  --panel-strong: rgba(27, 29, 38, 0.96);
-  --border: rgba(255, 236, 205, 0.12);
-  --ink: #fbf2e3;
-  --ink-soft: #c9beb0;
-  --accent: #72c7b1;
-  --accent-strong: #62bca5;
-  --coral: #cd7757;
-  --gold: #e0b768;
-  --mint: #82cda4;
+  --bg: #0e2b22;
+  --bg-deep: #0a2119;
+  --panel: #143a2e;
+  --panel-strong: #184536;
+  --border: rgba(243, 236, 217, 0.14);
+  --ink: #f3ecd9;
+  --ink-soft: #b7c4b4;
+  --accent: #9fd8b5;
+  --accent-strong: #86c9a0;
+  --coral: #d9826b;
+  --gold: #c9a44c;
+  --gold-ink: #1b1606;
+  --mint: #9fd8b5;
+  --felt-ink: #0e2b22;
+  --display: "Young Serif", Georgia, serif;
   --shadow-lg: 0 24px 48px rgba(0, 0, 0, 0.34);
   --shadow-md: 0 12px 24px rgba(0, 0, 0, 0.24);
   --radius-lg: 20px;
@@ -26,7 +29,7 @@
 }
 
 html {
-  background: linear-gradient(180deg, #20212a 0%, #11141b 100%);
+  background: radial-gradient(ellipse 90% 70% at 50% 35%, #154536 0%, var(--bg) 62%, var(--bg-deep) 100%) fixed var(--bg);
 }
 
 body {
@@ -37,18 +40,6 @@ body {
   font-family: "Inter", sans-serif;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background:
-    linear-gradient(120deg, rgba(114, 199, 177, 0.1), transparent 38%),
-    linear-gradient(180deg, rgba(224, 183, 104, 0.09), transparent 46%),
-    radial-gradient(circle at 78% 18%, rgba(205, 119, 87, 0.12), transparent 30%);
-  pointer-events: none;
-  z-index: -1;
 }
 
 .app-shell {
@@ -65,7 +56,7 @@ body::before {
   min-height: 0;
   padding: 10px 0 14px;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -151,7 +142,7 @@ body > img[data-piece] {
   display: grid;
   place-items: center;
   padding: 6%;
-  background: radial-gradient(circle at 50% 42%, rgba(16, 18, 25, 0.5), rgba(16, 18, 25, 0.84));
+  background: rgba(10, 33, 25, 0.72);
   backdrop-filter: blur(2px);
 }
 
@@ -165,18 +156,16 @@ body > img[data-piece] {
   display: grid;
   gap: 16px;
   border-radius: 16px;
-  border: 1px solid rgba(230, 184, 105, 0.32);
-  background: linear-gradient(180deg, rgba(36, 37, 47, 0.95), rgba(19, 21, 29, 0.95));
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 245, 221, 0.08);
+  border: 1px solid rgba(201, 164, 76, 0.38);
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
 }
 
 .board-idle__kicker {
   margin: 0;
-  color: var(--gold);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.35rem;
 }
 
 .board-idle__alone {
@@ -216,8 +205,8 @@ body > img[data-piece] {
 
 .board-idle__button--primary {
   border-color: transparent;
-  background: linear-gradient(135deg, #d7b16c, #cd7757);
-  color: #171b24;
+  background: var(--gold);
+  color: var(--gold-ink);
 }
 
 .board-idle__button[hidden] {
@@ -248,16 +237,16 @@ body > img[data-piece] {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid rgba(114, 199, 177, 0.42);
-  background: rgba(114, 199, 177, 0.15);
+  border: 1px solid rgba(159, 216, 181, 0.42);
+  background: rgba(159, 216, 181, 0.14);
   color: var(--accent);
   font-size: 0.85rem;
   font-weight: 800;
 }
 
 .how-steps__n--gold {
-  border-color: rgba(224, 183, 104, 0.55);
-  background: rgba(224, 183, 104, 0.18);
+  border-color: rgba(201, 164, 76, 0.6);
+  background: rgba(201, 164, 76, 0.18);
   color: var(--gold);
 }
 
@@ -272,13 +261,11 @@ body > img[data-piece] {
   display: flex;
   flex-direction: column;
   overflow: visible;
-  border: 1px solid rgba(230, 184, 105, 0.38);
+  border: 1px solid rgba(201, 164, 76, 0.38);
   border-radius: 14px;
-  background:
-    linear-gradient(180deg, rgba(43, 40, 48, 0.98), rgba(18, 19, 28, 0.98)),
-    rgba(21, 23, 32, 0.98);
-  color: #f8fafc;
-  box-shadow: 0 24px 46px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 245, 221, 0.11);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 46px rgba(0, 0, 0, 0.44);
   transform: translateY(-6px);
   opacity: 0;
   visibility: hidden;
@@ -294,9 +281,9 @@ body > img[data-piece] {
   left: var(--menu-arrow-x, calc(100% - 24px));
   width: 10px;
   height: 10px;
-  border-left: 1px solid rgba(230, 184, 105, 0.38);
-  border-top: 1px solid rgba(230, 184, 105, 0.38);
-  background: rgba(43, 40, 48, 0.98);
+  border-left: 1px solid rgba(201, 164, 76, 0.38);
+  border-top: 1px solid rgba(201, 164, 76, 0.38);
+  background: var(--panel);
   transform: translateX(-50%) rotate(45deg);
 }
 
@@ -319,17 +306,17 @@ body > img[data-piece] {
 
 .drawer__eyebrow {
   display: inline-block;
-  margin-bottom: 8px;
-  color: #b7c4de;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .drawer__header h2 {
   margin: 0;
-  font-size: 1.6rem;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 400;
 }
 
 .drawer__content {
@@ -340,7 +327,7 @@ body > img[data-piece] {
 .drawer-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(6, 8, 12, 0.45);
+  background: rgba(5, 18, 14, 0.5);
   backdrop-filter: blur(3px);
   z-index: 14;
   opacity: 0;
@@ -368,14 +355,14 @@ body > img[data-piece] {
   }
 }
 
-@media (min-width: 1180px) and (min-height: 680px) {
+@media (min-width: 1180px) and (min-height: 600px) {
   .main-content {
     width: 100%;
-    grid-template-columns: minmax(0, 1fr) clamp(292px, 22vw, 350px);
+    grid-template-columns: var(--lobby-width) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
-    padding: 0 0 0 12px;
-    gap: 12px;
+    padding: 0;
+    gap: 0;
   }
 
   .board-area {
@@ -395,15 +382,16 @@ body > img[data-piece] {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    padding: 18px 16px;
+    order: -1;
+    padding: 20px 18px;
     border-radius: 0;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: 1px solid var(--border);
     border-top: 0;
-    border-right: 0;
+    border-left: 0;
     border-bottom: 0;
     overflow: auto;
-    background: linear-gradient(180deg, rgba(38, 39, 48, 0.94), rgba(18, 20, 28, 0.94));
-    box-shadow: -18px 0 34px rgba(0, 0, 0, 0.18);
+    background: rgba(10, 33, 25, 0.55);
+    box-shadow: none;
     z-index: 4;
   }
 
@@ -467,14 +455,6 @@ body > img[data-piece] {
   }
 }
 
-/* Last, so it wins over the max-height rule above. The board leaves room for the
-   header, both clocks and the turn track (measured at 720 to 1080px tall). */
-@media (min-width: 1180px) and (min-height: 680px) {
-  .board-area {
-    --board-size: min(calc(100dvh - 316px), calc(100vw - 802px), 720px);
-  }
-}
-
 .board-stage {
   position: relative;
 }
@@ -482,7 +462,6 @@ body > img[data-piece] {
 .move-list {
   width: min(100%, var(--board-size));
   min-width: 0;
-  margin-top: 8px;
 }
 
 .move-list[hidden] {
@@ -541,25 +520,89 @@ body > img[data-piece] {
   display: inline-block;
   padding: 0 5px;
   border-radius: 999px;
-  background: rgba(224, 183, 104, 0.18);
+  background: rgba(201, 164, 76, 0.2);
   color: var(--gold);
   font-size: 0.72rem;
   font-weight: 800;
   line-height: 1.5;
 }
 
-@media (min-width: 1180px) and (min-height: 680px) {
+/* Wide screens: the board takes the full height, with a rail beside it for the
+   clocks, the coach and the move list. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .board-area {
+    --rail-width: 272px;
+    --board-size: min(calc(100dvh - var(--header-height, 70px) - 44px), calc(100vw - var(--rail-width) - 84px), 1000px);
+  }
+
+  .main-content {
+    padding: 0;
+  }
+
+  .board-playfield {
+    width: auto;
+    height: var(--board-size);
+    grid-template-columns: var(--board-size) var(--rail-width);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "board top"
+      "board coach"
+      "board moves"
+      "board bottom";
+    column-gap: 20px;
+    row-gap: 12px;
+    align-content: stretch;
+    align-items: start;
+  }
+
+  .board-playfield > .board-container {
+    grid-area: board;
+    width: var(--board-size);
+    align-self: center;
+  }
+
+  .timer-card--top {
+    grid-area: top;
+  }
+
+  .timer-card--bottom {
+    grid-area: bottom;
+    align-self: end;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .timer-card--bottom .surrender-button {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .board-playfield > .timer-card,
+  .board-playfield > .coach {
+    width: 100%;
+  }
+
+  .coach {
+    grid-area: coach;
+  }
+
   .move-list {
-    position: absolute;
-    top: 50%;
-    left: calc(50% + var(--board-size) / 2 + 20px);
-    width: 170px;
-    max-height: var(--board-size);
-    margin: 0;
+    grid-area: moves;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 8px;
-    transform: translateY(-50%);
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+  }
+
+  .move-list[hidden] {
+    display: grid;
+    visibility: hidden;
   }
 
   .move-list__title {
@@ -570,10 +613,8 @@ body > img[data-piece] {
     clip: auto;
     margin: 0;
     color: var(--ink-soft);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 0.85rem;
+    font-weight: 600;
   }
 
   .move-list__rows {
@@ -581,8 +622,11 @@ body > img[data-piece] {
     align-content: start;
     gap: 2px;
     max-height: 100%;
+    padding: 0;
     overflow: auto;
     white-space: normal;
+    border: 0;
+    background: none;
   }
 
   .move-list__row {
@@ -590,9 +634,16 @@ body > img[data-piece] {
     grid-template-columns: 2.2em 1fr 1fr;
     gap: 6px;
     padding: 3px 2px;
+    font-size: 0.92rem;
+  }
+}
+
+@media (min-width: 1180px) and (min-height: 600px) {
+  .main-content {
+    --lobby-width: clamp(240px, 18vw, 300px);
   }
 
-  .move-list__row:nth-child(even) {
-    background: rgba(255, 255, 255, 0.03);
+  .board-area {
+    --board-size: min(calc(100dvh - var(--header-height, 70px) - 44px), calc(100vw - var(--lobby-width, 300px) - var(--rail-width) - 84px), 1000px);
   }
 }

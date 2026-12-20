@@ -8,9 +8,8 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: "Inter", sans-serif;
-  color: #f4f0e6;
-  background:
-    linear-gradient(180deg, #191c24 0%, #0d1016 100%);
+  color: #f3ecd9;
+  background: radial-gradient(ellipse 90% 70% at 50% 20%, #154536 0%, #0e2b22 62%, #0a2119 100%) fixed #0e2b22;
 }
 
 .legal-shell {
@@ -39,16 +38,15 @@ body {
 
 .legal-header__copy p {
   margin: 0 0 4px;
-  color: #b7b2a7;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: #b7c4b4;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 .legal-header__copy h1 {
   margin: 0;
-  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-family: "Young Serif", Georgia, serif;
+  font-weight: 400;
   font-size: clamp(1.8rem, 4vw, 2.6rem);
 }
 
@@ -77,15 +75,15 @@ body {
 
 .legal-language-select:focus {
   outline: none;
-  border-color: rgba(107, 194, 173, 0.58);
-  box-shadow: 0 0 0 4px rgba(107, 194, 173, 0.13);
+  border-color: rgba(159, 216, 181, 0.58);
+  box-shadow: 0 0 0 4px rgba(159, 216, 181, 0.13);
 }
 
 .legal-card {
   padding: 22px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #143a2e;
+  border: 1px solid rgba(243, 236, 217, 0.14);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
 }
 
@@ -95,13 +93,13 @@ body {
 
 .legal-card h2 {
   margin: 0 0 12px;
-  color: #f4d685;
+  color: #c9a44c;
   font-size: 1.08rem;
 }
 
 .legal-card p,
 .legal-card li {
-  color: #e5e0d7;
+  color: #e6e0cc;
   line-height: 1.6;
 }
 
@@ -127,15 +125,15 @@ body {
   justify-content: center;
   padding: 10px 14px;
   border-radius: 999px;
-  background: rgba(107, 194, 173, 0.14);
-  border: 1px solid rgba(107, 194, 173, 0.2);
+  background: rgba(159, 216, 181, 0.14);
+  border: 1px solid rgba(159, 216, 181, 0.2);
   color: #f4f0e6;
   text-decoration: none;
   font-weight: 700;
 }
 
 .legal-link-row a:hover {
-  background: rgba(107, 194, 173, 0.22);
+  background: rgba(159, 216, 181, 0.22);
 }
 
 .sr-only {

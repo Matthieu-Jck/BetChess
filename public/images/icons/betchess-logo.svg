@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="BetChess">
+<circle cx="50" cy="50" r="48" fill="#c9a44c"/>
+<g fill="#f3ecd9"><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(0 50 50)"/><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(45 50 50)"/><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(90 50 50)"/><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(135 50 50)"/><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(180 50 50)"/><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(225 50 50)"/><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(270 50 50)"/><rect x="45" y="3" width="10" height="11" rx="2" transform="rotate(315 50 50)"/></g>
+<circle cx="50" cy="50" r="35" fill="#0e2b22"/>
+<circle cx="50" cy="50" r="31" fill="none" stroke="#c9a44c" stroke-width="1.5" stroke-dasharray="2.5 3.5"/>
+<g transform="translate(22 20) scale(0.56)"><path d="M28 90 H74 V82 C74 78 71 76 68 75 C66 64 68 54 73 44 C79 31 74 16 60 12 L57 4 L50 11 C46 10 42 11 38 13 L33 8 L31 17 C24 23 20 32 17 42 L13 52 C11 57 15 62 20 60 L29 55 C33 53 38 54 40 50 C42 47 45 46 46 49 C44 58 34 64 30 74 C28 77 27 80 28 82 Z" fill="#f3ecd9"/><circle cx="44" cy="27" r="3.6" fill="#0e2b22"/></g>
+</svg>

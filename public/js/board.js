@@ -9,7 +9,8 @@ import {
   sayWaitingForMatch,
   sayYourTurn,
   sayYouLose,
-  sayYouWin
+  sayYouWin,
+  setCoachOpponent
 } from "./chester.js";
 import {
   playBetPlaced,
@@ -411,7 +412,7 @@ const initBoard = (username) => {
     if (game.turn !== game.you) {
       if (newTurn || !previous.myBet) {
         if (game.myBet) {
-          sayPredictionPlaced();
+          sayPredictionPlaced(game.myBet);
           drawArrow(game.myBet.from, game.myBet.to, game.you);
         } else {
           sayOpponentTurn();
@@ -439,6 +440,7 @@ const initBoard = (username) => {
 
   const enterGame = (game) => {
     hideResultPopup({ immediate: true });
+    setCoachOpponent(game.you === "white" ? game.black : game.white);
     state.resultGameId = null;
     state.resultMessage = null;
     setupTimers(game.you, {
@@ -640,7 +642,7 @@ const initBoard = (username) => {
 
     state.pending = true;
     drawArrow(from, to, state.game.you);
-    sayPredictionPlaced();
+    sayPredictionPlaced({ from, to });
     playBetPlaced();
     updateHighlights();
     state.actions.bet?.({ from, gameId: state.game.gameId, to });
