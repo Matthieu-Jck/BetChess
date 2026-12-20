@@ -23,6 +23,7 @@ const players = new Map();
 // gameId -> { game, flagTimer, acknowledged: Set<username> }
 const games = new Map();
 const invitations = new Map();
+const queue = [];
 
 const log = (...args) => console.log(new Date().toISOString(), ...args);
 
@@ -55,7 +56,8 @@ const listPlayers = () =>
   Array.from(players.values()).map(({ connected, username }) => ({
     connected,
     inGame: isBusy(username),
-    username
+    username,
+    waiting: queue.includes(username)
   }));
 
 const broadcastPlayers = () => io.emit("players", listPlayers());
@@ -132,7 +134,19 @@ const afterGameChange = (entry) => {
   sendState(entry);
 };
 
+const leaveQueue = (username) => {
+  const index = queue.indexOf(username);
+  if (index === -1) {
+    return false;
+  }
+
+  queue.splice(index, 1);
+  return true;
+};
+
 const startGame = (white, black) => {
+  leaveQueue(white);
+  leaveQueue(black);
   const game = new BetChessGame({
     black,
     id: randomUUID(),
@@ -177,6 +191,7 @@ const removePlayer = (username) => {
 
   clearTimeout(player.graceTimer);
   cancelInvitationsFor(username, `${username} left the lobby.`);
+  leaveQueue(username);
   players.delete(username);
 
   const entry = findEntry(username, ({ game }) => game.status === "finished");
@@ -268,6 +283,7 @@ const onDisconnect = (socket) => () => {
   player.graceTimer.unref?.();
 
   cancelInvitationsFor(username, `${username} left the lobby.`);
+  leaveQueue(username);
   sendState(entry);
   broadcastPlayers();
 };
@@ -326,6 +342,32 @@ const onChallengeResponse = (socket) => ({ accept, invitationId } = {}) => {
   broadcastPlayers();
 };
 
+const onQuickPair = (socket) => () => {
+  const username = socket.data.username;
+  if (!username || isBusy(username) || queue.includes(username)) {
+    return;
+  }
+
+  const partner = queue.find((other) => players.get(other)?.connected && !isBusy(other));
+  if (!partner) {
+    queue.push(username);
+    broadcastPlayers();
+    return;
+  }
+
+  cancelInvitationsFor(partner, `${partner} is now in a match.`);
+  cancelInvitationsFor(username, `${username} is now in a match.`);
+  const partnerIsWhite = Math.random() < 0.5;
+  startGame(partnerIsWhite ? partner : username, partnerIsWhite ? username : partner);
+  broadcastPlayers();
+};
+
+const onQuickPairCancel = (socket) => () => {
+  if (leaveQueue(socket.data.username)) {
+    broadcastPlayers();
+  }
+};
+
 // Runs one player action against their game, then sends both players the result.
 const gameAction = (socket, action) => ({ gameId, ...payload } = {}) => {
   const username = socket.data.username;
@@ -376,6 +418,8 @@ const onConnect = (socket) => {
     challengeResponse: onChallengeResponse(socket),
     disconnect: onDisconnect(socket),
     gameResultAcknowledged: onGameResultAcknowledged(socket),
+    quickPair: onQuickPair(socket),
+    quickPairCancel: onQuickPairCancel(socket),
     move: gameAction(socket, (game, color, { from, promotion, to }, now) => game.move(color, { from, promotion, to }, now)),
     surrender: gameAction(socket, (game, color, _payload, now) => game.resign(color, now)),
     userConnected: onUserConnected(socket)

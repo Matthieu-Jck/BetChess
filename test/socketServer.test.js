@@ -157,3 +157,31 @@ describe("socket server", () => {
     assert.equal(state.result.winner, "white");
   });
 });
+
+describe("play anyone", () => {
+  it("queues the first player and pairs them with the next one", async () => {
+    const first = await join("quick1");
+    const second = await join("quick2");
+
+    const queued = nextEvent(second, "players", (list) => list.find((player) => player.username === "quick1")?.waiting);
+    first.emit("quickPair");
+    await queued;
+
+    const started = Promise.all([nextEvent(first, "gameState"), nextEvent(second, "gameState")]);
+    second.emit("quickPair");
+    const [firstState, secondState] = await started;
+    assert.equal(firstState.gameId, secondState.gameId);
+    assert.deepEqual([firstState.you, secondState.you].sort(), ["black", "white"]);
+  });
+
+  it("lets a waiting player cancel", async () => {
+    const solo = await join("quick3");
+    const waiting = nextEvent(solo, "players", (list) => list.find((player) => player.username === "quick3")?.waiting);
+    solo.emit("quickPair");
+    await waiting;
+
+    const cancelled = nextEvent(solo, "players", (list) => list.find((player) => player.username === "quick3")?.waiting === false);
+    solo.emit("quickPairCancel");
+    await cancelled;
+  });
+});

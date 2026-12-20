@@ -11,6 +11,8 @@ const lobbyState = {
   systemNotice: null
 };
 
+const sendRequest = (event) => window.dispatchEvent(new CustomEvent("betchess:request", { detail: { event } }));
+
 const getMe = () => lobbyState.players.find((player) => player.username === lobbyState.currentUser);
 const getInviteStack = () => document.getElementById("invite-stack");
 const hasOutgoingInviteTo = (username) => Array.from(lobbyState.outgoingInvitations.values()).some((invite) => invite.to === username);
@@ -119,6 +121,32 @@ const renderInviteStack = () => {
   });
 };
 
+const renderQuickPair = (mePlayer, meIsBusy) => {
+  const container = document.getElementById("quick-pair");
+  if (!container) {
+    return;
+  }
+
+  container.replaceChildren();
+  container.hidden = !mePlayer || meIsBusy;
+  if (container.hidden) {
+    return;
+  }
+
+  if (mePlayer.waiting) {
+    const waiting = document.createElement("p");
+    waiting.className = "quick-pair__waiting";
+    waiting.textContent = t("players.quickWaiting");
+    container.append(waiting, createButton("players.quickCancel", "invite-button invite-button--ghost", () => sendRequest("quickPairCancel")));
+    return;
+  }
+
+  const hint = document.createElement("p");
+  hint.className = "quick-pair__hint";
+  hint.textContent = t("players.quickHint");
+  container.append(createButton("players.quickPair", "quick-pair__button", () => sendRequest("quickPair")), hint);
+};
+
 const renderPlayers = () => {
   const me = lobbyState.currentUser;
   const players = lobbyState.players;
@@ -134,6 +162,7 @@ const renderPlayers = () => {
     return;
   }
 
+  renderQuickPair(mePlayer, meIsBusy);
   title.textContent = t("players.title");
   count.textContent = t("players.count", { count: players.length });
   listContainer.replaceChildren();
@@ -161,7 +190,13 @@ const renderPlayers = () => {
       const playerStatus = document.createElement("span");
       const away = player.connected === false;
       playerStatus.className = `player-item__status ${away || player.inGame ? "player-item__status--busy" : "player-item__status--available"}`;
-      playerStatus.textContent = away ? t("players.away") : player.inGame ? t("players.inGame") : t("players.available");
+      playerStatus.textContent = away
+        ? t("players.away")
+        : player.inGame
+          ? t("players.inGame")
+          : player.waiting
+            ? t("players.lookingForGame")
+            : t("players.available");
 
       identity.append(playerName, playerStatus);
       const action = createInviteButton(player, meIsBusy);

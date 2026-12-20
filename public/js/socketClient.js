@@ -11,6 +11,7 @@ import {
 import { playChallengeReceived, playChallengeSent, playNotice } from "./sound.js";
 
 const TOKEN_KEY = "betchess-session-token";
+const LOBBY_REQUESTS = new Set(["quickPair", "quickPairCancel"]);
 let memoryToken = null;
 
 // A random secret per browser. Presenting it again lets the server hand back
@@ -45,6 +46,12 @@ export const socketClient = (userName) => {
   let currentGameId = null;
   const socket = io(window.location.origin);
   const emitEvent = (event, data) => socket.emit(event, data);
+  const onRequest = (event) => {
+    if (LOBBY_REQUESTS.has(event.detail?.event)) {
+      emitEvent(event.detail.event);
+    }
+  };
+  window.addEventListener("betchess:request", onRequest);
 
   socket.on("connect", () => {
     emitEvent("userConnected", { sessionToken: getSessionToken(), userName });
@@ -120,7 +127,10 @@ export const socketClient = (userName) => {
   });
 
   return {
-    disconnect: () => socket.disconnect(),
+    disconnect: () => {
+      window.removeEventListener("betchess:request", onRequest);
+      socket.disconnect();
+    },
     initiate: (handlers) => {
       callbacks = handlers;
     },

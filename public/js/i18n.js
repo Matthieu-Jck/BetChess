@@ -168,7 +168,12 @@ const dictionaries = {
     "promotion.r": "Rook",
     "promotion.b": "Bishop",
     "promotion.n": "Knight",
-    "promotion.cancel": "Cancel"
+    "promotion.cancel": "Cancel",
+    "players.quickPair": "Play anyone",
+    "players.quickHint": "You'll be paired with the next player who is looking for a game.",
+    "players.quickWaiting": "Looking for an opponent…",
+    "players.quickCancel": "Cancel",
+    "players.lookingForGame": "Looking for a game"
   },
   fr: {
     "page.support.title": "Support BetChess",
@@ -324,7 +329,12 @@ const dictionaries = {
     "promotion.r": "Tour",
     "promotion.b": "Fou",
     "promotion.n": "Cavalier",
-    "promotion.cancel": "Annuler"
+    "promotion.cancel": "Annuler",
+    "players.quickPair": "Jouer contre n'importe qui",
+    "players.quickHint": "Vous serez associé au prochain joueur qui cherche une partie.",
+    "players.quickWaiting": "Recherche d'un adversaire…",
+    "players.quickCancel": "Annuler",
+    "players.lookingForGame": "Cherche une partie"
   },
   de: {
     "page.support.title": "BetChess Support",
@@ -480,7 +490,12 @@ const dictionaries = {
     "promotion.r": "Turm",
     "promotion.b": "Läufer",
     "promotion.n": "Springer",
-    "promotion.cancel": "Abbrechen"
+    "promotion.cancel": "Abbrechen",
+    "players.quickPair": "Gegen irgendwen spielen",
+    "players.quickHint": "Du spielst gegen den nächsten Spieler, der eine Partie sucht.",
+    "players.quickWaiting": "Suche einen Gegner…",
+    "players.quickCancel": "Abbrechen",
+    "players.lookingForGame": "Sucht eine Partie"
   },
   es: {
     "page.support.title": "Soporte de BetChess",
@@ -636,7 +651,12 @@ const dictionaries = {
     "promotion.r": "Torre",
     "promotion.b": "Alfil",
     "promotion.n": "Caballo",
-    "promotion.cancel": "Cancelar"
+    "promotion.cancel": "Cancelar",
+    "players.quickPair": "Jugar contra cualquiera",
+    "players.quickHint": "Te emparejaremos con el siguiente jugador que busque partida.",
+    "players.quickWaiting": "Buscando rival…",
+    "players.quickCancel": "Cancelar",
+    "players.lookingForGame": "Busca partida"
   },
   it: {
     "page.support.title": "Supporto BetChess",
@@ -792,7 +812,12 @@ const dictionaries = {
     "promotion.r": "Torre",
     "promotion.b": "Alfiere",
     "promotion.n": "Cavallo",
-    "promotion.cancel": "Annulla"
+    "promotion.cancel": "Annulla",
+    "players.quickPair": "Gioca contro chiunque",
+    "players.quickHint": "Verrai abbinato al prossimo giocatore che cerca una partita.",
+    "players.quickWaiting": "Cerco un avversario…",
+    "players.quickCancel": "Annulla",
+    "players.lookingForGame": "Cerca una partita"
   },
   zh: {
     "page.support.title": "BetChess 支持",
@@ -948,7 +973,12 @@ const dictionaries = {
     "promotion.r": "车",
     "promotion.b": "象",
     "promotion.n": "马",
-    "promotion.cancel": "取消"
+    "promotion.cancel": "取消",
+    "players.quickPair": "随机匹配",
+    "players.quickHint": "系统会把你和下一位寻找对局的玩家配对。",
+    "players.quickWaiting": "正在寻找对手…",
+    "players.quickCancel": "取消",
+    "players.lookingForGame": "正在找对局"
   },
   ja: {
     "page.support.title": "BetChess サポート",
@@ -1104,7 +1134,12 @@ const dictionaries = {
     "promotion.r": "ルーク",
     "promotion.b": "ビショップ",
     "promotion.n": "ナイト",
-    "promotion.cancel": "キャンセル"
+    "promotion.cancel": "キャンセル",
+    "players.quickPair": "だれとでも対戦",
+    "players.quickHint": "対戦相手を探している次のプレイヤーとマッチします。",
+    "players.quickWaiting": "対戦相手を探しています…",
+    "players.quickCancel": "キャンセル",
+    "players.lookingForGame": "対戦相手を募集中"
   }
 };
 
