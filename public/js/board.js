@@ -131,6 +131,69 @@ const initBoard = (username) => {
     lastMoveSquares().forEach((square) => squareElement(square)?.classList.add(LAST_MOVE_CLASS));
   };
 
+  const renderMoveList = () => {
+    const panel = document.getElementById("move-list");
+    const rows = document.getElementById("move-list-rows");
+    if (!panel || !rows) {
+      return;
+    }
+
+    const game = state.game;
+    panel.hidden = !game;
+    rows.replaceChildren();
+    if (!game) {
+      return;
+    }
+
+    if (game.moves.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "move-list__empty";
+      empty.textContent = t("moves.empty");
+      rows.append(empty);
+      return;
+    }
+
+    const turns = new Map();
+    game.moves.forEach((move) => {
+      turns.set(move.turnIndex, [...(turns.get(move.turnIndex) ?? []), move]);
+    });
+
+    const lastTurn = Math.max(...turns.keys());
+    for (let row = 0; row * 2 <= lastTurn; row += 1) {
+      const item = document.createElement("li");
+      item.className = "move-list__row";
+
+      const number = document.createElement("span");
+      number.className = "move-list__number";
+      number.textContent = `${row + 1}.`;
+      item.append(number);
+
+      [row * 2, row * 2 + 1].forEach((turnIndex) => {
+        const moves = turns.get(turnIndex) ?? [];
+        const cell = document.createElement("span");
+        cell.className = "move-list__cell";
+        cell.textContent = moves.map((move) => move.san).join(" ");
+
+        if (moves.length > 1) {
+          cell.classList.add("move-list__cell--bonus");
+          cell.title = t("moves.bonus");
+          const badge = document.createElement("span");
+          badge.className = "move-list__bonus";
+          badge.textContent = "×2";
+          badge.setAttribute("aria-label", t("moves.bonus"));
+          cell.append(" ", badge);
+        }
+
+        item.append(cell);
+      });
+
+      rows.append(item);
+    }
+
+    rows.scrollTop = rows.scrollHeight;
+    rows.scrollLeft = rows.scrollWidth;
+  };
+
   const setSurrenderVisible = (isVisible) => {
     const button = document.getElementById("surrender-button");
     if (button) {
@@ -211,6 +274,7 @@ const initBoard = (username) => {
     state.resultMessage = null;
     resetTimers();
     setSurrenderVisible(false);
+    renderMoveList();
     renderBoard({ draggable: false, orientation: "white", position: EMPTY_POSITION });
     window.dispatchEvent(new CustomEvent("betchess:idle"));
   };
@@ -417,6 +481,7 @@ const initBoard = (username) => {
     setClock(game.clock, game.you);
     updateStatuses();
     updateHighlights();
+    renderMoveList();
 
     if (game.status === "finished") {
       showFinishedGame(game);
@@ -634,6 +699,7 @@ const initBoard = (username) => {
 
     if (state.game) {
       updateStatuses();
+      renderMoveList();
     }
   });
 

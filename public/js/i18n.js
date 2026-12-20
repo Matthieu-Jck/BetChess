@@ -174,7 +174,10 @@ const dictionaries = {
     "players.quickWaiting": "Looking for an opponent…",
     "players.quickCancel": "Cancel",
     "players.lookingForGame": "Looking for a game",
-    "idle.bot": "Play the bot"
+    "idle.bot": "Play the bot",
+    "moves.title": "Moves",
+    "moves.bonus": "Bonus turn: two moves",
+    "moves.empty": "No moves yet"
   },
   fr: {
     "page.support.title": "Support BetChess",
@@ -336,7 +339,10 @@ const dictionaries = {
     "players.quickWaiting": "Recherche d'un adversaire…",
     "players.quickCancel": "Annuler",
     "players.lookingForGame": "Cherche une partie",
-    "idle.bot": "Jouer contre le bot"
+    "idle.bot": "Jouer contre le bot",
+    "moves.title": "Coups",
+    "moves.bonus": "Tour bonus : deux coups",
+    "moves.empty": "Aucun coup pour l'instant"
   },
   de: {
     "page.support.title": "BetChess Support",
@@ -498,7 +504,10 @@ const dictionaries = {
     "players.quickWaiting": "Suche einen Gegner…",
     "players.quickCancel": "Abbrechen",
     "players.lookingForGame": "Sucht eine Partie",
-    "idle.bot": "Gegen den Bot spielen"
+    "idle.bot": "Gegen den Bot spielen",
+    "moves.title": "Züge",
+    "moves.bonus": "Bonuszug: zwei Züge",
+    "moves.empty": "Noch keine Züge"
   },
   es: {
     "page.support.title": "Soporte de BetChess",
@@ -660,7 +669,10 @@ const dictionaries = {
     "players.quickWaiting": "Buscando rival…",
     "players.quickCancel": "Cancelar",
     "players.lookingForGame": "Busca partida",
-    "idle.bot": "Jugar contra el bot"
+    "idle.bot": "Jugar contra el bot",
+    "moves.title": "Jugadas",
+    "moves.bonus": "Turno extra: dos jugadas",
+    "moves.empty": "Aún no hay jugadas"
   },
   it: {
     "page.support.title": "Supporto BetChess",
@@ -822,7 +834,10 @@ const dictionaries = {
     "players.quickWaiting": "Cerco un avversario…",
     "players.quickCancel": "Annulla",
     "players.lookingForGame": "Cerca una partita",
-    "idle.bot": "Gioca contro il bot"
+    "idle.bot": "Gioca contro il bot",
+    "moves.title": "Mosse",
+    "moves.bonus": "Turno bonus: due mosse",
+    "moves.empty": "Ancora nessuna mossa"
   },
   zh: {
     "page.support.title": "BetChess 支持",
@@ -984,7 +999,10 @@ const dictionaries = {
     "players.quickWaiting": "正在寻找对手…",
     "players.quickCancel": "取消",
     "players.lookingForGame": "正在找对局",
-    "idle.bot": "与机器人对战"
+    "idle.bot": "与机器人对战",
+    "moves.title": "着法",
+    "moves.bonus": "奖励回合：走两步",
+    "moves.empty": "暂无着法"
   },
   ja: {
     "page.support.title": "BetChess サポート",
@@ -1146,7 +1164,10 @@ const dictionaries = {
     "players.quickWaiting": "対戦相手を探しています…",
     "players.quickCancel": "キャンセル",
     "players.lookingForGame": "対戦相手を募集中",
-    "idle.bot": "ボットと対戦"
+    "idle.bot": "ボットと対戦",
+    "moves.title": "棋譜",
+    "moves.bonus": "ボーナスターン：2手",
+    "moves.empty": "まだ指し手はありません"
   }
 };
 
